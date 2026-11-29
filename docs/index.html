@@ -418,8 +418,8 @@ function renderHero(){
  $('#statsKpis').innerHTML=[[best?money(best.v,c,true):'–','Best month'+(best?' · '+slab(best.p):''),cls(best?.v)],[worst?money(worst.v,c,true):'–','Worst month'+(worst?' · '+slab(worst.p):''),cls(worst?.v)],
   [ok(avg)?money(avg,c,true):'–','Average per month',cls(avg)],[d.length?ups+' of '+d.length:'–','Months up','']]
   .map(([v,l,k])=>`<div class="kpi"><div class="v ${k}" style="font-size:20px">${esc(v)}</div><div class="l">${esc(l)}</div></div>`).join('');
- const used=['Current_Year',...m.tabs].join(', ');
- $('#rangeNote').textContent=(trunc&&H.length?`Your sheet has monthly net worth from ${lab(H[0])}, so ${rg} shows everything there is. `:'')+`Using tabs: ${used}. New tabs named like a year (“2026”, “2027”) are added automatically.`;
+ $('#rangeNote').textContent=trunc&&H.length?`Your sheet has monthly net worth from ${lab(H[0])}, so ${rg} shows everything there is.`:'';
+ $('#rangeNote').hidden=!$('#rangeNote').textContent;
  lineChart('nwFig',{labels:sl.map(slab),series:[{name:'Net worth',color:'--c1',values:sl.map(x=>x[c]),area:true}],fmt:v=>money(v,c),tick:v=>short(v,c),
   extra:i=>i>0?`<div>vs month before: <b>${esc(money(sl[i][c]-sl[i-1][c],c,true))}</b></div>`:''});
 }

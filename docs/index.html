@@ -198,7 +198,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 <div class="wrap pf">
  <div class="pfa">
   <div class="seg" role="group" aria-label="Which investments" id="pViewSeg" style="margin-bottom:18px"></div>
-  <h2 id="pTitle">Investment portfolio</h2>
+  
   <p class="muted small" style="margin:6px 0 14px" id="pSub">Stocks and bonds in your own accounts, excluding pensions</p>
   <div class="seg" role="group" aria-label="Portfolio time range" id="pRangeSeg"></div>
   <div class="big" id="pValue" style="font-size:clamp(32px,4.4vw,44px)">–</div>
@@ -489,10 +489,10 @@ function paidAt(p){const P=m.paid.slice();if(!P.length||!p)return NaN;const last
  for(let i=0;i<P.length-1;i++)if(mi>=P[i].mi&&mi<P[i+1].mi)return P[i].inv+(P[i+1].inv-P[i].inv)*(mi-P[i].mi)/(P[i+1].mi-P[i].mi);return NaN}
 function renderPortInc(){
  const rg=st.prange,H=m.portInc.filter(p=>ok(p.T)),{sl,trunc}=cut(H,rg),first=sl[0],last=sl[sl.length-1];
- if(!first){$('#pTitle').textContent='Investments incl. pension';$('#pValue').textContent='–';$('#pChg').textContent='';$('#pKpis').innerHTML='<p class="muted">No monthly data for the Total row</p>';$('#pParts').innerHTML='';$('#pLegend').innerHTML='';lineChart('pFig',{labels:[],series:[],fmt:money,tick:shortN});return}
+ if(!first){$('#pValue').textContent='–';$('#pChg').textContent='';$('#pKpis').innerHTML='<p class="muted">No monthly data for the Total row</p>';$('#pParts').innerHTML='';$('#pLegend').innerHTML='';lineChart('pFig',{labels:[],series:[],fmt:money,tick:shortN});return}
  const now=last.T,start=first.T,chg=now-start,pc=chg/start*100;
  const phrase=rg==='MAX'||trunc?'since '+lab(first):RANGES[rg];
- $('#pTitle').textContent=`Investments incl. pension are ${chg>=0?'up':'down'} ${money(Math.abs(chg))} ${phrase}`;
+ 
  $('#pValue').textContent=money(now);
  $('#pChg').innerHTML=`<span class="${cls(chg)}">${esc(money(chg,'NOK',true))} (${esc(pct(pc))})</span> <span class="muted">value change ${esc(phrase)}</span>`;
  const d=sl.slice(1).map((p,i)=>({p,v:p.T-sl[i].T}));
@@ -525,7 +525,7 @@ function renderPort(){
  const now=ok(tot.v)?tot.v:last.T,start=first.T,chg=now-start,pc=chg/start*100;
  const pd=p=>ok(p.paid)?p.paid:paidAt(p),p0=pd(first),p1=pd(last),dep=p1-p0,mkt=chg-dep,ret=mkt/(start+Math.max(0,dep))*100;
  const phrase=rg==='MAX'||trunc?'since '+lab(first):RANGES[rg];
- $('#pTitle').textContent=ok(mkt)?`Investments ${mkt>=0?'earned':'lost'} ${money(Math.abs(mkt))} ${phrase}`:'Investment portfolio';
+ 
  $('#pValue').textContent=money(now);
  $('#pChg').innerHTML=`<span class="${cls(chg)}">${esc(money(chg,'NOK',true))}${dep>start?'':' ('+esc(pct(pc))+')'}</span> <span class="muted">value change ${esc(phrase)}</span>`;
  $('#pKpis').innerHTML=[[short(start),'Start · '+slab(first),''],[ok(dep)?money(dep,'NOK',true):'–','You paid in',''],[ok(mkt)?money(mkt,'NOK',true):'–','Market return',cls(mkt)],

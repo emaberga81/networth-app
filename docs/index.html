@@ -100,7 +100,10 @@ td .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-rig
 .fi{width:100%;font:inherit;font-size:16px;min-height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--rule);background:var(--bg);color:var(--ink)}
 .btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}.btn.pri:hover{opacity:.9;background:var(--ink)}
 .msg-bad{color:var(--down)}.msg-ok{color:var(--up)}
-#holdTbl td:first-child{white-space:nowrap;min-width:0}#holdTbl .nm,#holdTbl .tk{white-space:nowrap}#holdTbl .pb{width:34px;height:34px}#holdTbl .fund{gap:10px}
+#holdTbl td:first-child{white-space:nowrap;min-width:0}#holdTbl .nm,#holdTbl .tk{white-space:nowrap}#holdTbl .pb{width:34px;height:34px}
+#holdTbl th:first-child,#holdTbl td:first-child{position:sticky;left:0;z-index:1;background:var(--bg);transition:box-shadow .15s}
+.hscroll.moved #holdTbl th:first-child,.hscroll.moved #holdTbl td:first-child{box-shadow:1px 0 0 var(--rule),8px 0 10px -8px rgba(0,0,0,.35)}
+@media(max-width:600px){#holdTbl .pb{display:none}#holdTbl .nm,#holdTbl .tk{display:inline-block;max-width:44vw;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}}#holdTbl .fund{gap:10px}
 .pb{flex:none;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:13px;letter-spacing:-.02em;color:var(--ink);background:color-mix(in srgb,var(--pc) 18%,var(--bg));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--pc) 55%,transparent)}
 .fund .tk .dot{width:8px;height:8px;margin:0 4px 0 0}
 .tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
@@ -178,7 +181,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 <section id="holdings" class="band"><div class="wrap">
  <div class="st" style="--l:var(--c2)"><i></i><div><h2 id="holdTitle">Holdings</h2><p id="holdSub"></p></div></div>
  <div class="tools"><div class="seg" role="group" aria-label="Filter holdings" id="grpSeg"></div><input type="search" id="q" placeholder="Search fund or ticker" aria-label="Search holdings"></div>
- <div class="scroll"><table id="holdTbl"><thead><tr>
+ <div class="scroll hscroll" id="holdScroll"><table id="holdTbl"><thead><tr>
   <th data-k="name">Fund</th><th data-k="shares">Units</th><th data-k="price">Price</th><th data-k="value" aria-sort="descending">Value</th><th data-k="gav">Avg cost</th><th data-k="gainKr">Gain</th><th data-k="gainPct">Gain %</th><th data-k="todayPct">Today</th><th data-k="alloc">Weight</th><th data-k="ter">TER</th><th data-k="trend">This year</th>
  </tr></thead><tbody></tbody><tfoot></tfoot></table></div>
  <p class="muted small">Prices and values in NOK. Weight is share of everything listed here, pensions included.</p>
@@ -498,7 +501,7 @@ function renderHoldings(){
  const best=m.hold.slice().sort((a,b)=>b.gainKr-a.gainKr)[0];
  $('#holdTitle').textContent=`${m.hold.length} funds worth ${short(tv)}, ${money(tg,'NOK',true)} above cost`;
  $('#holdSub').textContent=best?`${best.name} has earned the most: ${money(best.gainKr,'NOK',true)} (${pct(best.gainPct)}).`:'';
- $('#holdTbl tbody').innerHTML=rows.map(h=>`<tr><td><div class="fund">${badge(h.prov)}<div><span class="nm">${esc(h.name)}</span><br><span class="tk">${esc(h.ticker)} · ${esc(h.prov)} · <span class="dot" style="background:${GC[h.grp]}"></span>${esc(h.grp)}</span></div></div></td>
+ $('#holdTbl tbody').innerHTML=rows.map(h=>`<tr><td><div class="fund">${badge(h.prov)}<div><span class="nm" title="${esc(h.name)}">${esc(h.name)}</span><br><span class="tk">${esc(h.ticker)} · ${esc(h.prov)} · <span class="dot" style="background:${GC[h.grp]}"></span>${esc(h.grp)}</span></div></div></td>
   <td>${esc(h.shares.toLocaleString('en-US',{maximumFractionDigits:3}))}</td><td>${esc(h.price.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}))}</td><td><b>${esc(money(h.value))}</b></td>
   <td>${esc(ok(h.gav)?h.gav.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'–')}</td><td class="${cls(h.gainKr)}">${esc(money(h.gainKr,'NOK',true))}</td><td class="${cls(h.gainPct)}">${esc(pct(h.gainPct))}</td>
   <td class="${cls(h.todayPct)}">${esc(pct(h.todayPct,2))}</td><td>${esc(pct(h.alloc,1,false))}</td><td>${esc(pct(h.ter,2,false))}</td><td style="color:${GC[h.grp]}">${spark(h.trendV)}</td></tr>`).join('')||'<tr><td colspan="11" class="muted">No funds match.</td></tr>';
@@ -576,6 +579,7 @@ function render(){try{m=M()}catch(e){console.error(e);return}
 let pend=0;const later=()=>{if(pend)return;pend=requestAnimationFrame(()=>{pend=0;render()})};
 
 document.querySelectorAll('#holdTbl th').forEach(th=>th.addEventListener('click',()=>{const k=th.dataset.k;if(st.sort===k)st.dir*=-1;else{st.sort=k;st.dir=k==='name'?1:-1}renderHoldings()}));
+{const hs=$('#holdScroll');hs.addEventListener('scroll',()=>hs.classList.toggle('moved',hs.scrollLeft>2),{passive:true})}
 $('#q').addEventListener('input',e=>{st.q=e.target.value;renderHoldings()});
 
 /* ---------- live data via the Google Sheets connector ---------- */

@@ -151,7 +151,7 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 14px;bo
 footer{padding:28px max(5vw,16px);color:var(--ink2);font-size:13px;border-top:1px solid var(--rule)}
 details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
 @media(max-width:900px){.pf{grid-template-columns:minmax(0,1fr)}.hero{grid-template-areas:'a' 'c' 's';row-gap:16px}.hero,.grid2{grid-template-columns:minmax(0,1fr)}.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){#rangeKpis{margin-top:0!important;column-gap:12px}#rangeKpis .v{font-size:17px!important}#rangeSeg,#pRangeSeg{flex-wrap:nowrap}#rangeSeg button,#pRangeSeg button{padding:0 9px}.grid3{grid-template-columns:minmax(0,1fr)}.fig{min-height:260px}table{font-size:13px}.status span{display:none}.br{grid-template-columns:minmax(0,6.5em) minmax(0,1fr) 6.8em;font-size:14px}}
+@media(max-width:600px){#rangeKpis{margin-top:0!important;column-gap:12px}#rangeKpis .v{font-size:17px!important}#rangeSeg,#pRangeSeg{flex-wrap:nowrap}#rangeSeg button,#pRangeSeg button{padding:0 9px}.grid3{grid-template-columns:minmax(0,1fr)}.fig{min-height:260px}table{font-size:13px}.status span{display:none}.br{grid-template-columns:minmax(0,6.6em) minmax(0,1fr) 7.6em;gap:8px;font-size:13px}}
 </style>
 </head>
 <body>
@@ -191,7 +191,6 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
  </div>
 </div>
 <div class="wrap" style="margin-top:clamp(36px,5vw,64px);padding-top:clamp(28px,4vw,48px);border-top:1px solid var(--rule)">
- <h3>What it's made of</h3><p class="muted small" style="margin:4px 0 12px">Gross assets and debt, NOK</p>
  <div id="assetBars" style="max-width:760px"></div>
 </div></section>
 
@@ -475,7 +474,13 @@ function renderHero(){
 }
 function renderOverview(){
  const order=m.assets.slice().sort((a,b)=>b.v-a.v);
- $('#assetBars').innerHTML=bars(order,{fmt:v=>short(v)});
+ {const pos=order.filter(a=>a.v>0),gross=pos.reduce((s2,a)=>s2+a.v,0),debt=order.filter(a=>a.v<0).reduce((s2,a)=>s2+a.v,0),ar=slideArrow;
+  const nav=`<div class="exnav"><button type="button" data-dir="-1" aria-label="Show list" disabled>${ar(0)}</button><span class="dots" aria-hidden="true"><i class="on"></i><i></i></span><button type="button" data-dir="1" aria-label="Show chart">${ar(1)}</button></div>`;
+  $('#assetBars').innerHTML=`<div class="slidecard" style="--gapc:var(--bg)"><div class="exh" style="align-items:flex-start"><div><h3>What it's made of</h3><p class="muted small" style="margin:4px 0 0">Gross assets and debt, NOK</p></div>${nav}</div>
+   <div class="exs" id="exAssets" tabindex="0" aria-label="What it's made of: list and chart, use left and right arrow keys">
+    <div class="exslide">${bars(order,{fmt:v=>short(v)})}</div>
+    <div class="exslide">${donut(pos.map(a=>({name:a.name,v:a.v/gross*100})))}<p class="small muted" style="margin:8px 0 0;text-align:center">Share of ${esc(short(gross))} gross assets${debt<0?` · debt ${esc(short(debt))} not shown`:''}</p></div></div></div>`;
+  wireSlides($('#assetBars'))}
 }
 // money paid in at a given month: from the quarterly Historical_Private_Stocks rows, straight-line in between
 function paidAt(p){const P=m.paid.slice();if(!P.length||!p)return NaN;const lastM=m.port.length?m.port[m.port.length-1]:null;
@@ -568,16 +573,17 @@ function renderAlloc(){
     <div style="display:flex;justify-content:space-between;gap:10px" class="small"><span class="muted bn">${esc(r.idx||'')}</span>${act}</div></div>`}).join('');
   return `<div class="card"><h3>${esc(sec.name)}</h3><p class="muted small" style="margin:2px 0 6px">${esc(ok(tot)?money(tot):'')}</p>${rows}</div>`}).join('')||'<p class="muted">No allocation data</p>';
  const top=m.countries.slice().sort((a,b)=>b.v-a.v),c12=top.slice(0,10),rest=top.slice(10).reduce((s,x)=>s+x.v,0);if(rest>0)c12.push({name:'Other countries',v:rest});
- const arrow=d=>`<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="${d?'M6 3l5 5-5 5':'M10 3L5 8l5 5'}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+ const arrow=slideArrow;
  const card=(t,items,col,all=items)=>{const id='ex'+t.replace(/\W/g,'');
-  return `<div class="card"><div class="exh"><h3>${esc(t)}</h3><div class="exnav"><button type="button" data-dir="-1" aria-label="Show list" disabled>${arrow(0)}</button><span class="dots" aria-hidden="true"><i class="on"></i><i></i></span><button type="button" data-dir="1" aria-label="Show chart">${arrow(1)}</button></div></div>
+  return `<div class="card slidecard"><div class="exh"><h3>${esc(t)}</h3><div class="exnav"><button type="button" data-dir="-1" aria-label="Show list" disabled>${arrow(0)}</button><span class="dots" aria-hidden="true"><i class="on"></i><i></i></span><button type="button" data-dir="1" aria-label="Show chart">${arrow(1)}</button></div></div>
    <div class="exs" id="${id}" tabindex="0" aria-label="${esc(t)}: list and chart, use left and right arrow keys">
     <div class="exslide">${bars(items.slice().sort((a,b)=>b.v-a.v),{color:col,max:Math.max(...items.map(i=>i.v),1)})}</div>
     <div class="exslide">${donut(all)}</div></div></div>`};
  $('#expGrid').innerHTML=card('Regions',m.regions,'var(--c3)')+card('Countries',c12,'var(--c3)',top)+card('Industries',m.industries,'var(--c3)')+(m.providers.length?card('Fund providers',m.providers,'var(--c3)'):'');
- wireExposure();
+ wireSlides($('#expGrid'));
 }
 // Doughnut: largest 7 slices in the fixed palette order, the rest folded into "Other" (grey)
+function slideArrow(d){return `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="${d?'M6 3l5 5-5 5':'M10 3L5 8l5 5'}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
 let dnN=0;
 function donut(items){const it=items.filter(x=>ok(x.v)&&x.v>0).sort((a,b)=>b.v-a.v);if(!it.length)return '<p class="muted">No data</p>';
  let sl=it.length>8?[...it.slice(0,7),{name:'Other',v:it.slice(7).reduce((s,x)=>s+x.v,0),other:true}]:it;
@@ -585,15 +591,15 @@ function donut(items){const it=items.filter(x=>ok(x.v)&&x.v>0).sort((a,b)=>b.v-a
  const pt=(ang,rad)=>[(C+rad*Math.cos(ang)).toFixed(2),(C+rad*Math.sin(ang)).toFixed(2)];
  const paths=sl.map((x,i)=>{const da=x.v/tot*Math.PI*2,a1=a+da,lg=da>Math.PI?1:0,[x0,y0]=pt(a,R),[x1,y1]=pt(a1,R),[x2,y2]=pt(a1,r),[x3,y3]=pt(a,r);
   const d=sl.length===1?`M${C} ${C-R}A${R} ${R} 0 1 1 ${C-.01} ${C-R}L${C-.01} ${C-r}A${r} ${r} 0 1 0 ${C} ${C-r}Z`:`M${x0} ${y0}A${R} ${R} 0 ${lg} 1 ${x1} ${y1}L${x2} ${y2}A${r} ${r} 0 ${lg} 0 ${x3} ${y3}Z`;a=a1;
-  const col=x.other?'var(--d0)':`var(--d${i+1})`;x.col=col;return `<path d="${d}" fill="${col}" stroke="var(--panel)" stroke-width="2" stroke-linejoin="round" data-i="${i}"><title>${esc(x.name)}: ${esc(pct(x.v,1,false))}</title></path>`}).join('');
+  const col=x.other?'var(--d0)':`var(--d${i+1})`;x.col=col;return `<path d="${d}" fill="${col}" stroke="var(--gapc,var(--panel))" stroke-width="2" stroke-linejoin="round" data-i="${i}"><title>${esc(x.name)}: ${esc(pct(x.v,1,false))}</title></path>`}).join('');
  const top=sl[0];
  const mid='dm'+(++dnN);
  return `<div class="dn" data-n="${sl.length}"><svg viewBox="0 0 200 200" role="img" aria-label="Doughnut chart"><defs><mask id="${mid}" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200"><circle class="sweep" cx="100" cy="100" r="78" fill="none" stroke="#fff" stroke-width="44" pathLength="1" stroke-dasharray="1 1" transform="rotate(-90 100 100)"/></mask></defs><g mask="url(#${mid})">${paths}</g>
    <text x="100" y="98" text-anchor="middle" font-size="22" font-weight="800" fill="var(--ink)" class="dv">${esc(pct(top.v,1,false))}</text>
    <text x="100" y="120" text-anchor="middle" font-size="13" fill="var(--ink2)" class="dl">${esc(top.name.length>14?top.name.slice(0,13)+'…':top.name)}</text></svg>
   <ul class="dleg">${sl.map((x,i)=>`<li style="--k:${i}" data-i="${i}" title="${esc(x.name)}"><i style="background:${x.col}"></i><span>${esc(x.name)}</span><b>${esc(pct(x.v,1,false))}</b></li>`).join('')}</ul></div>`}
-function wireExposure(){
- document.querySelectorAll('#expGrid .card').forEach(card=>{const sc=card.querySelector('.exs'),btn=card.querySelectorAll('.exnav button'),dots=card.querySelectorAll('.dots i');
+function wireSlides(root){
+ root.querySelectorAll('.slidecard').forEach(card=>{const sc=card.querySelector('.exs'),btn=card.querySelectorAll('.exnav button'),dots=card.querySelectorAll('.dots i');
   const idx=()=>Math.round(sc.scrollLeft/Math.max(1,sc.clientWidth));
   let last=0;const play=()=>{const dn=card.querySelector('.dn');if(!dn)return;dn.classList.remove('play');void dn.getBoundingClientRect();dn.classList.add('play')};
   const sync=()=>{const i=idx();if(i===1&&last!==1)play();if(i===0&&last!==0)playBars(card.querySelector('.exslide'));last=i;dots.forEach((d,k)=>d.classList.toggle('on',k===i));btn[0].disabled=i===0;btn[1].disabled=i===1};

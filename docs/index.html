@@ -218,7 +218,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
  <div class="st" style="--l:var(--c2);align-items:flex-start"><i style="margin-top:8px"></i><div><h2 id="holdTitle" style="white-space:nowrap">Holdings</h2><p id="holdGain" style="font-weight:600;font-size:17px;margin-top:8px"></p><p id="holdSub" class="small"></p></div></div>
  <div class="tools"><div class="seg" role="group" aria-label="Filter holdings" id="grpSeg"></div><input type="search" id="q" placeholder="Search fund or ticker" aria-label="Search holdings"><span class="small muted" id="buyHint" hidden>Tap a fund to buy or sell</span></div>
  <div class="scroll hscroll" id="holdScroll"><table id="holdTbl"><thead><tr>
-  <th data-k="name">Fund</th><th data-k="shares">Units</th><th data-k="price">Price</th><th data-k="value" aria-sort="descending">Value</th><th data-k="gav">Avg cost</th><th data-k="gainKr">Gain</th><th data-k="gainPct">Gain %</th><th data-k="todayPct">Today</th><th data-k="alloc">Weight</th><th data-k="ter">TER</th><th data-k="trend">This year</th>
+  <th data-k="name">Fund</th><th data-k="value" aria-sort="descending">Value</th><th data-k="price">Price</th><th data-k="shares">Units</th><th data-k="gav">Avg cost</th><th data-k="gainKr">Gain</th><th data-k="gainPct">Gain %</th><th data-k="todayPct">Today</th><th data-k="alloc">Weight</th><th data-k="ter">TER</th><th data-k="trend">This year</th>
  </tr></thead><tbody></tbody><tfoot></tfoot></table></div>
  <p class="muted small">Prices and values in NOK. Weight is share of everything listed here, pensions included.</p>
 </div></section>
@@ -554,12 +554,12 @@ function renderHoldings(){
  {const g=$('#holdGain');g.textContent=`${money(tg,'NOK',true)} ${tg>=0?'above':'below'} cost`;g.className=cls(tg)}
  $('#holdSub').textContent=`${m.hold.length} ${m.hold.length===1?'fund':'funds'}`;
  $('#holdTbl tbody').innerHTML=rows.map(h=>`<tr${MODE==='feed'?` class="tap" tabindex="0" data-t="${esc(h.ticker)}" aria-label="Buy or sell ${esc(h.name)}"`:''}><td><div class="fund">${badge(h.prov)}<div><span class="nm" title="${esc(h.name)}">${esc(h.name)}</span><br><span class="tk">${esc(h.ticker)} · ${esc(h.prov)} · <span class="dot" style="background:${GC[h.grp]}"></span>${esc(h.grp)}</span></div></div></td>
-  <td>${esc(NB(h.shares,0,3))}</td><td>${esc(NB(h.price,2,2))}</td><td><b>${esc(money(h.value))}</b></td>
+  <td><b>${esc(money(h.value))}</b></td><td>${esc(NB(h.price,2,2))}</td><td>${esc(NB(h.shares,0,3))}</td>
   <td>${esc(ok(h.gav)?NB(h.gav,2,2):'–')}</td><td class="${cls(h.gainKr)}">${esc(money(h.gainKr,'NOK',true))}</td><td class="${cls(h.gainPct)}">${esc(pct(h.gainPct))}</td>
   <td class="${cls(h.todayPct)}">${esc(pct(h.todayPct,2))}</td><td>${esc(pct(h.alloc,1,false))}</td><td>${esc(pct(h.ter,2,false))}</td><td style="color:${GC[h.grp]}">${spark(h.trendV)}</td></tr>`).join('')||'<tr><td colspan="11" class="muted">No funds match.</td></tr>';
  const sv=rows.reduce((s,h)=>s+h.value,0),sg=rows.reduce((s,h)=>s+(ok(h.gainKr)?h.gainKr:0),0);
  $('#buyHint').hidden=MODE!=='feed';
- $('#holdTbl tfoot').innerHTML=`<tr><td>Total (${rows.length})</td><td></td><td></td><td>${esc(money(sv))}</td><td></td><td class="${cls(sg)}">${esc(money(sg,'NOK',true))}</td><td class="${cls(sg)}">${esc(pct(sg/(sv-sg)*100))}</td><td></td><td>${esc(pct(rows.reduce((s,h)=>s+(ok(h.alloc)?h.alloc:0),0),1,false))}</td><td></td><td></td></tr>`;
+ $('#holdTbl tfoot').innerHTML=`<tr><td>Total (${rows.length})</td><td>${esc(money(sv))}</td><td></td><td></td><td></td><td class="${cls(sg)}">${esc(money(sg,'NOK',true))}</td><td class="${cls(sg)}">${esc(pct(sg/(sv-sg)*100))}</td><td></td><td>${esc(pct(rows.reduce((s,h)=>s+(ok(h.alloc)?h.alloc:0),0),1,false))}</td><td></td><td></td></tr>`;
  document.querySelectorAll('#holdTbl th').forEach(th=>{if(th.dataset.k===st.sort)th.setAttribute('aria-sort',st.dir<0?'descending':'ascending');else th.removeAttribute('aria-sort')});
 }
 function renderAlloc(){

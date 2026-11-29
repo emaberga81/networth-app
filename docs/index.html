@@ -596,7 +596,7 @@ function wireExposure(){
  document.querySelectorAll('#expGrid .card').forEach(card=>{const sc=card.querySelector('.exs'),btn=card.querySelectorAll('.exnav button'),dots=card.querySelectorAll('.dots i');
   const idx=()=>Math.round(sc.scrollLeft/Math.max(1,sc.clientWidth));
   let last=0;const play=()=>{const dn=card.querySelector('.dn');if(!dn)return;dn.classList.remove('play');void dn.getBoundingClientRect();dn.classList.add('play')};
-  const sync=()=>{const i=idx();if(i===1&&last!==1)play();last=i;dots.forEach((d,k)=>d.classList.toggle('on',k===i));btn[0].disabled=i===0;btn[1].disabled=i===1};
+  const sync=()=>{const i=idx();if(i===1&&last!==1)play();if(i===0&&last!==0)playBars(card.querySelector('.exslide'));last=i;dots.forEach((d,k)=>d.classList.toggle('on',k===i));btn[0].disabled=i===0;btn[1].disabled=i===1};
   const go=i=>sc.scrollTo({left:i*sc.clientWidth,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
   btn.forEach(b=>b.onclick=()=>go(Math.max(0,Math.min(1,idx()+ +b.dataset.dir))));
   sc.addEventListener('scroll',()=>requestAnimationFrame(sync),{passive:true});

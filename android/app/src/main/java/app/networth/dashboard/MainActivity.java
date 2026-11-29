@@ -50,6 +50,9 @@ public class MainActivity extends Activity {
             }
         });
 
+        // fingerprint unlock for the page (window.NetWorthNative)
+        web.addJavascriptInterface(new BioBridge(this, web, BuildConfig.APP_URL), "NetWorthNative");
+
         if (state != null) web.restoreState(state);
         else web.loadUrl(BuildConfig.APP_URL);
     }
@@ -75,6 +78,13 @@ public class MainActivity extends Activity {
         web.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);
         web.loadDataWithBaseURL(null, html, "text/html", "utf-8", null);
     }
+
+    // tell the page when the app goes to the background, so it can lock itself
+    @Override
+    protected void onPause() { super.onPause(); if (web != null) web.onPause(); }
+
+    @Override
+    protected void onResume() { super.onResume(); if (web != null) web.onResume(); }
 
     @Override
     protected void onSaveInstanceState(Bundle out) {

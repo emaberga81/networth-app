@@ -211,7 +211,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 </div></section>
 
 <section id="allocation" class="band"><div class="wrap">
- <div class="st" style="--l:var(--c3)"><i></i><div><h2 id="allocTitle">Allocation</h2><p>Target vs actual from your Asset_Allocation tab. The black tick is the target; the bar is where you are now.</p></div></div>
+ <div class="st" style="--l:var(--c3)"><i></i><div><h2 id="allocTitle">Allocation</h2><p>Private investments</p></div></div>
  <div class="grid3" id="allocGrid"></div>
  <h3 style="margin-top:clamp(28px,4vw,44px)">Where the money is exposed</h3>
  <p class="muted small" style="margin:4px 0 14px">Look-through exposure of your stock holdings</p>
@@ -552,7 +552,6 @@ function renderAlloc(){
     <div class="br" style="grid-template-columns:minmax(0,1fr);padding:6px 0 2px"><span class="bt"><i style="width:${Math.min(100,r.cur).toFixed(2)}%;background:var(--c3)"></i><u style="left:${Math.min(100,r.target)}%"></u></span></div>
     <div style="display:flex;justify-content:space-between;gap:10px" class="small"><span class="muted bn">${esc(r.idx||'')}</span>${act}</div></div>`}).join('');
   return `<div class="card"><h3>${esc(sec.name)}</h3><p class="muted small" style="margin:2px 0 6px">${esc(ok(tot)?money(tot):'')}</p>${rows}</div>`}).join('')||'<p class="muted">No allocation data</p>';
- $('#allocTitle').textContent=worst?`Biggest gap: ${worst.name} is ${money(Math.abs(worst.delta))} ${worst.delta<0?'over':'under'} target`:'Allocation';
  const top=m.countries.slice().sort((a,b)=>b.v-a.v),c12=top.slice(0,10),rest=top.slice(10).reduce((s,x)=>s+x.v,0);if(rest>0)c12.push({name:'Other countries',v:rest});
  const arrow=d=>`<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="${d?'M6 3l5 5-5 5':'M10 3L5 8l5 5'}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
  const card=(t,items,col,all=items)=>{const id='ex'+t.replace(/\W/g,'');

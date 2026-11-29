@@ -64,7 +64,7 @@ function doGet(e) {
 }
 
 /* ------------------------------------------------------------------ *
- *  Buying more of a fund you already hold (called by the app)         *
+ *  Buying or selling a fund you already hold (called by the app)     *
  * ------------------------------------------------------------------ *
  * What a buy changes, exactly like doing it by hand:
  *   - Current_Year, share row of the fund, this month's cell:
@@ -73,7 +73,9 @@ function doGet(e) {
  *     doesn't drop back when the next month starts
  *   - Homeassistant, GAV column: new average cost
  *       (old units × old GAV + cost in NOK) ÷ new units
- * Every buy is logged in the App_Log tab and the last one can be undone.
+ * A sale writes the lower total and leaves GAV unchanged (average cost
+ * method); the app shows the realised gain.
+ * Every trade is logged in the App_Log tab and the last one can be undone.
  */
 function doPost(e) {
   let req;
@@ -84,7 +86,7 @@ function doPost(e) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(15000)) return json_({ ok: false, error: 'the sheet is busy, try again' });
   try {
-    if (req.action === 'buy') return json_(buy_(req));
+    if (req.action === 'buy' || req.action === 'sell') return json_(trade_(req));
     if (req.action === 'undo') return json_(undo_());
     return json_({ ok: false, error: 'unknown action' });
   } catch (err) {
@@ -94,9 +96,10 @@ function doPost(e) {
   }
 }
 
-function buy_(req) {
-  const units = Number(req.units), cost = Number(req.costNOK);
-  if (!(units > 0) || !(cost > 0)) throw new Error('units and cost must be above zero');
+function trade_(req) {
+  const sell = req.action === 'sell';
+  const units = Number(req.units), amount = Number(req.amountNOK != null ? req.amountNOK : req.costNOK);
+  if (!(units > 0) || !(amount >= 0) || (!sell && !(amount > 0))) throw new Error('units and amount must be above zero');
   const p = locate_(String(req.ticker || '').trim());
 
   const changes = [];
@@ -107,7 +110,8 @@ function buy_(req) {
   if (expr === null) throw new Error('the share cell ' + curCell.getA1Notation() + ' is not in the usual IFERROR((…), ' + curCell.getA1Notation() + ') form – update it in the sheet');
   const oldShares = Number(curCell.getValue());
   if (!isFinite(oldShares)) throw new Error('can\u2019t read the current units in ' + curCell.getA1Notation());
-  const newShares = Math.round((oldShares + units) * 1e6) / 1e6;
+  if (sell && units > oldShares + 1e-9) throw new Error('you only have ' + oldShares + ' units to sell');
+  const newShares = Math.max(0, Math.round((oldShares + (sell ? -units : units)) * 1e6) / 1e6);
   const newExpr = num_(newShares);           // write the new total, not old+units
   changes.push({ sheet: 'Current_Year', a1: curCell.getA1Notation(), before: curF, after: setShareExpr_(curF, curCell.getA1Notation(), newExpr), note: 'this month' });
   // later months in the same row
@@ -117,11 +121,16 @@ function buy_(req) {
     const after = setShareExpr_(f, cell.getA1Notation(), newExpr);
     if (after !== f) changes.push({ sheet: 'Current_Year', a1: cell.getA1Notation(), before: f, after: after, note: 'later month' });
   }
-  // average cost
-  const newGav = Math.round(((oldShares * p.gav) + cost) / newShares * 1000) / 1000;
-  changes.push({ sheet: 'Homeassistant', a1: p.gavCell.getA1Notation(), before: p.gav, after: newGav, note: 'average cost (GAV)' });
+  // average cost: changes on a buy, stays the same on a sale
+  let newGav = p.gav, realised = null;
+  if (sell) realised = Math.round((amount - units * p.gav) * 100) / 100;
+  else {
+    newGav = Math.round(((oldShares * p.gav) + amount) / newShares * 1000) / 1000;
+    changes.push({ sheet: 'Homeassistant', a1: p.gavCell.getA1Notation(), before: p.gav, after: newGav, note: 'average cost (GAV)' });
+  }
 
-  const summary = { fund: p.name, ticker: p.ticker, currency: p.cur, units: units, costNOK: cost,
+  const summary = { side: sell ? 'sell' : 'buy', fund: p.name, ticker: p.ticker, currency: p.cur, units: units,
+    amountNOK: amount, costNOK: amount, realised: realised,
     oldShares: oldShares, newShares: newShares, oldGav: p.gav, newGav: newGav, month: p.month };
   if (req.dryRun) return { ok: true, dryRun: true, summary: summary, changes: changes };
 
@@ -131,7 +140,7 @@ function buy_(req) {
   });
   SpreadsheetApp.flush();
   summary.check = Number(curCell.getValue());
-  log_(p.ss, 'buy', summary, changes);
+  log_(p.ss, summary.side, summary, changes);
   CacheService.getScriptCache().remove('payload');
   return { ok: true, summary: summary, changes: changes };
 }
@@ -141,7 +150,7 @@ function undo_() {
   if (!log || log.getLastRow() < 2) throw new Error('nothing to undo');
   const rows = log.getRange(2, 1, log.getLastRow() - 1, 9).getValues();
   let i = rows.length - 1;
-  while (i >= 0 && (rows[i][1] !== 'buy' || rows[i][8])) i--;
+  while (i >= 0 && ((rows[i][1] !== 'buy' && rows[i][1] !== 'sell') || rows[i][8])) i--;
   if (i < 0) throw new Error('nothing to undo');
   const changes = JSON.parse(rows[i][7]);
   // only undo if nobody changed those cells since
@@ -149,7 +158,7 @@ function undo_() {
     const cell = ss.getSheetByName(ch.sheet).getRange(ch.a1);
     const now = typeof ch.after === 'number' ? Number(cell.getValue()) : cell.getFormula();
     if (typeof ch.after === 'number' ? Math.abs(now - ch.after) > 1e-9 : now !== ch.after)
-      throw new Error(ch.sheet + '!' + ch.a1 + ' was changed after the buy – undo it in the sheet');
+      throw new Error(ch.sheet + '!' + ch.a1 + ' was changed after that trade – undo it in the sheet');
   });
   changes.forEach(function (ch) {
     const cell = ss.getSheetByName(ch.sheet).getRange(ch.a1);
@@ -158,7 +167,7 @@ function undo_() {
   SpreadsheetApp.flush();
   log.getRange(i + 2, 9).setValue('undone ' + new Date().toISOString());
   CacheService.getScriptCache().remove('payload');
-  return { ok: true, undone: { fund: rows[i][2], units: rows[i][3] } };
+  return { ok: true, undone: { action: rows[i][1], fund: rows[i][2], units: rows[i][3] } };
 }
 
 // Finds the fund's rows: Homeassistant row by ticker, its share row in Current_Year
@@ -200,10 +209,10 @@ function log_(ss, action, s, changes) {
   let log = ss.getSheetByName('App_Log');
   if (!log) {
     log = ss.insertSheet('App_Log');
-    log.appendRow(['When', 'Action', 'Fund', 'Units', 'Cost NOK', 'Units after', 'GAV after', 'Cells (for undo)', 'Undone']);
+    log.appendRow(['When', 'Action', 'Fund', 'Units', 'Amount NOK', 'Units after', 'GAV after', 'Cells (for undo)', 'Undone', 'Realised gain NOK']);
     log.setFrozenRows(1);
   }
-  log.appendRow([new Date(), action, s.fund + ' (' + s.ticker + ')', s.units, s.costNOK, s.newShares, s.newGav, JSON.stringify(changes), '']);
+  log.appendRow([new Date(), action, s.fund + ' (' + s.ticker + ')', s.units, s.amountNOK, s.newShares, s.newGav, JSON.stringify(changes), '', s.realised == null ? '' : s.realised]);
 }
 
 /** Run once to create (or replace) the secret key. */

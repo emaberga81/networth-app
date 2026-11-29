@@ -188,7 +188,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 
 <section id="holdings" class="band"><div class="wrap">
  <div class="st" style="--l:var(--c2)"><i></i><div><h2 id="holdTitle">Holdings</h2><p id="holdSub"></p></div></div>
- <div class="tools"><div class="seg" role="group" aria-label="Filter holdings" id="grpSeg"></div><input type="search" id="q" placeholder="Search fund or ticker" aria-label="Search holdings"><span class="small muted" id="buyHint" hidden>Tap a fund to log a buy</span></div>
+ <div class="tools"><div class="seg" role="group" aria-label="Filter holdings" id="grpSeg"></div><input type="search" id="q" placeholder="Search fund or ticker" aria-label="Search holdings"><span class="small muted" id="buyHint" hidden>Tap a fund to buy or sell</span></div>
  <div class="scroll hscroll" id="holdScroll"><table id="holdTbl"><thead><tr>
   <th data-k="name">Fund</th><th data-k="shares">Units</th><th data-k="price">Price</th><th data-k="value" aria-sort="descending">Value</th><th data-k="gav">Avg cost</th><th data-k="gainKr">Gain</th><th data-k="gainPct">Gain %</th><th data-k="todayPct">Today</th><th data-k="alloc">Weight</th><th data-k="ter">TER</th><th data-k="trend">This year</th>
  </tr></thead><tbody></tbody><tfoot></tfoot></table></div>
@@ -515,7 +515,7 @@ function renderHoldings(){
  const best=m.hold.slice().sort((a,b)=>b.gainKr-a.gainKr)[0];
  $('#holdTitle').textContent=`${m.hold.length} funds worth ${short(tv)}, ${money(tg,'NOK',true)} above cost`;
  $('#holdSub').textContent=best?`${best.name} has earned the most: ${money(best.gainKr,'NOK',true)} (${pct(best.gainPct)}).`:'';
- $('#holdTbl tbody').innerHTML=rows.map(h=>`<tr${MODE==='feed'?` class="tap" tabindex="0" data-t="${esc(h.ticker)}" aria-label="Buy ${esc(h.name)}"`:''}><td><div class="fund">${badge(h.prov)}<div><span class="nm" title="${esc(h.name)}">${esc(h.name)}</span><br><span class="tk">${esc(h.ticker)} · ${esc(h.prov)} · <span class="dot" style="background:${GC[h.grp]}"></span>${esc(h.grp)}</span></div></div></td>
+ $('#holdTbl tbody').innerHTML=rows.map(h=>`<tr${MODE==='feed'?` class="tap" tabindex="0" data-t="${esc(h.ticker)}" aria-label="Buy or sell ${esc(h.name)}"`:''}><td><div class="fund">${badge(h.prov)}<div><span class="nm" title="${esc(h.name)}">${esc(h.name)}</span><br><span class="tk">${esc(h.ticker)} · ${esc(h.prov)} · <span class="dot" style="background:${GC[h.grp]}"></span>${esc(h.grp)}</span></div></div></td>
   <td>${esc(h.shares.toLocaleString('en-US',{maximumFractionDigits:3}))}</td><td>${esc(h.price.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}))}</td><td><b>${esc(money(h.value))}</b></td>
   <td>${esc(ok(h.gav)?h.gav.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'–')}</td><td class="${cls(h.gainKr)}">${esc(money(h.gainKr,'NOK',true))}</td><td class="${cls(h.gainPct)}">${esc(pct(h.gainPct))}</td>
   <td class="${cls(h.todayPct)}">${esc(pct(h.todayPct,2))}</td><td>${esc(pct(h.alloc,1,false))}</td><td>${esc(pct(h.ter,2,false))}</td><td style="color:${GC[h.grp]}">${spark(h.trendV)}</td></tr>`).join('')||'<tr><td colspan="11" class="muted">No funds match.</td></tr>';
@@ -653,49 +653,67 @@ let B=null;
 const bm=$('#buyModal'),bs=$('#buyScrim');
 function closeBuy(){bm.hidden=true;bs.classList.remove('on');const t=B&&B.from;B=null;if(t)t.focus()}
 function openBuy(ticker,from){const h=m.hold.find(x=>x.ticker===ticker);if(!h)return;
- const eur=h.cur==='E';B={h,from,step:'form',ccy:eur?'EUR':'NOK',units:'',price:eur&&ok(m.eurnok)?raw2(h.price/m.eurnok):raw2(h.price),rate:ok(m.eurnok)?String(m.eurnok):'',fees:''};
+ const eur=h.cur==='E';B={h,from,side:'buy',step:'form',ccy:eur?'EUR':'NOK',units:'',price:eur&&ok(m.eurnok)?raw2(h.price/m.eurnok):raw2(h.price),rate:ok(m.eurnok)?String(m.eurnok):'',fees:''};
  bm.hidden=false;bs.classList.add('on');drawBuy();setTimeout(()=>$('#bUnits')?.focus(),50)}
-function calc(){const u=pnum(B.units),p=pnum(B.price),r=B.ccy==='EUR'?pnum(B.rate):1,fe=ok(pnum(B.fees))?pnum(B.fees):0;
- const cost=u*p*r+fe,ns=B.h.shares+u,ng=(B.h.shares*B.h.gav+cost)/ns,pn=p*r,dev=ok(B.h.price)&&B.h.price>0?(pn/B.h.price-1)*100:0;return {u,cost,ns,ng,pn,dev,valid:u>0&&p>0&&r>0}}
+// buy: cost = units × price + fees, new GAV = (old units × GAV + cost) ÷ new units
+// sell: proceeds = units × price − fees, GAV unchanged, realised gain = proceeds − units × GAV
+function calc(){const sell=B.side==='sell',u=pnum(B.units),p=pnum(B.price),r=B.ccy==='EUR'?pnum(B.rate):1,fe=ok(pnum(B.fees))?pnum(B.fees):0,h=B.h;
+ const gross=u*p*r,amt=sell?gross-fe:gross+fe,ns=sell?h.shares-u:h.shares+u,ng=sell?h.gav:(h.shares*h.gav+amt)/ns,real=sell?amt-u*h.gav:NaN;
+ const pn=p*r,dev=ok(h.price)&&h.price>0?(pn/h.price-1)*100:0,tooMany=sell&&u>h.shares+1e-9;
+ return {sell,u,amt,ns,ng,real,pn,dev,tooMany,valid:u>0&&p>0&&r>0&&!tooMany&&amt>=0}}
 const exprOf=v=>{if(typeof v==='number')return f2(v,3);const mm=String(v).match(/IFERROR\(\(((?:[^()]|\([^()]*\))*)\)/);return mm?mm[1]:String(v).slice(0,40)};
-function drawBuy(){const h=B.h,b=$('#buyBody');$('#buyTitle').textContent=(B.step==='done'?'Bought ':'Buy ')+h.name;
- const now=`<p class="small muted" style="margin:0 0 6px">${esc(h.ticker)} · now ${esc(fu(h.shares))} units · avg cost ${esc(f2(h.gav))} kr · price ${esc(f2(h.price))} kr</p>`;
- if(B.step==='form'){const c=calc();
-  b.innerHTML=now+`<form id="bForm" autocomplete="off">
-   <label class="fl" for="bUnits">Units bought</label><input class="fi" id="bUnits" inputmode="decimal" value="${esc(B.units)}" placeholder="e.g. 3">
+const devNote=(c,h)=>Math.abs(c.dev)>25?`<div style="grid-column:1/-1" class="msg-bad small">Check the price: ${esc(f2(c.pn))} kr per unit is ${esc(Math.abs(c.dev).toFixed(0))}% ${c.dev<0?'below':'above'} today's ${esc(f2(h.price))} kr.</div>`:'';
+function drawBuy(){const h=B.h,b=$('#buyBody'),sell=B.side==='sell',verb=sell?'Sell':'Buy';
+ $('#buyTitle').textContent=(B.step==='done'?(sell?'Sold ':'Bought '):verb+' ')+h.name;
+ const now=`<p class="small muted" style="margin:0 0 6px">${esc(h.ticker)} · ${esc(fu(h.shares))} units · avg cost ${esc(f2(h.gav))} kr · price ${esc(f2(h.price))} kr</p>`;
+ if(B.step==='form'){
+  b.innerHTML=now+`<div class="seg" role="group" aria-label="Buy or sell" id="bSide" style="margin:6px 0 2px"></div><form id="bForm" autocomplete="off">
+   <label class="fl" for="bUnits">Units ${sell?'sold':'bought'}</label><div class="row2"><input class="fi" id="bUnits" inputmode="decimal" value="${esc(B.units)}" placeholder="e.g. 3">${sell?'<button class="btn" type="button" id="bAll">All</button>':''}</div>
    <label class="fl" for="bPrice">Price per unit</label><div class="row2"><input class="fi" id="bPrice" inputmode="decimal" value="${esc(B.price)}">${h.cur==='E'?'<div class="seg" role="group" aria-label="Currency" id="bCcy"></div>':'<span class="muted">NOK</span>'}</div>
    ${B.ccy==='EUR'?`<label class="fl" for="bRate">EUR → NOK rate</label><input class="fi" id="bRate" inputmode="decimal" value="${esc(B.rate)}">`:''}
-   <label class="fl" for="bFees">Fees in NOK <span class="muted" style="font-weight:400">(optional, counted in avg cost)</span></label><input class="fi" id="bFees" inputmode="decimal" value="${esc(B.fees)}" placeholder="0">
+   <label class="fl" for="bFees">Fees in NOK <span class="muted" style="font-weight:400">(optional, ${sell?'deducted from what you get':'counted in avg cost'})</span></label><input class="fi" id="bFees" inputmode="decimal" value="${esc(B.fees)}" placeholder="0">
    <div class="bprev" id="bPrev"></div>
    <p class="small" id="bErr" role="alert" style="margin:10px 0 0"></p>
    <div style="display:flex;gap:10px;margin-top:14px"><button class="btn pri" type="submit">Review</button><button class="btn" type="button" id="bCancel">Cancel</button></div></form>`;
-  if(h.cur==='E')seg($('#bCcy'),['EUR','NOK'],B.ccy,v=>{B.ccy=v;B.price=v==='EUR'&&ok(m.eurnok)?raw2(pnum(B.price)/m.eurnok):v==='NOK'&&ok(m.eurnok)?raw2(pnum(B.price)*m.eurnok):B.price;drawBuy()});
-  const prev=()=>{const c=calc();$('#bPrev').innerHTML=c.valid?`<div><span>Total cost</span><b>${esc(money(c.cost))}</b></div><div><span>Units after</span><b>${esc(fu(c.ns))}</b></div><div><span>Avg cost after</span><b>${esc(f2(c.ng))} kr</b></div>${Math.abs(c.dev)>25?`<div style="grid-column:1/-1" class="msg-bad small">Check the price: ${esc(f2(c.pn))} kr per unit is ${esc(Math.abs(c.dev).toFixed(0))}% ${c.dev<0?'below':'above'} today's ${esc(f2(B.h.price))} kr.</div>`:''}`:'<div style="grid-column:1/-1"><span>Enter units and price to see the new average cost</span></div>'};
+  seg($('#bSide'),['Buy','Sell'],verb,v=>{B.side=v.toLowerCase();drawBuy();$('#bUnits')?.focus()});
+  if(h.cur==='E')seg($('#bCcy'),['EUR','NOK'],B.ccy,v=>{B.price=v==='EUR'&&ok(m.eurnok)?raw2(pnum(B.price)/m.eurnok):v==='NOK'&&ok(m.eurnok)?raw2(pnum(B.price)*m.eurnok):B.price;B.ccy=v;drawBuy()});
+  const prev=()=>{const c=calc();let html;
+   if(c.tooMany)html=`<div style="grid-column:1/-1" class="msg-bad small">You only have ${esc(fu(h.shares))} units.</div>`;
+   else if(!(c.u>0&&pnum(B.price)>0))html=`<div style="grid-column:1/-1"><span>Enter units and price to see the result</span></div>`;
+   else if(c.sell)html=`<div><span>You get</span><b>${esc(money(c.amt))}</b></div><div><span>Units after</span><b>${esc(fu(c.ns))}</b></div><div><span>Realised gain</span><b class="${cls(c.real)}">${esc(money(c.real,'NOK',true))}</b></div><div style="grid-column:1/-1"><span>Avg cost stays ${esc(f2(h.gav))} kr</span></div>`+devNote(c,h);
+   else html=`<div><span>Total cost</span><b>${esc(money(c.amt))}</b></div><div><span>Units after</span><b>${esc(fu(c.ns))}</b></div><div><span>Avg cost after</span><b>${esc(f2(c.ng))} kr</b></div>`+devNote(c,h);
+   $('#bPrev').innerHTML=html};
   for(const [id,k] of [['bUnits','units'],['bPrice','price'],['bRate','rate'],['bFees','fees']]){const el=$('#'+id);if(el)el.addEventListener('input',()=>{B[k]=el.value;prev()})}
+  if(sell)$('#bAll').onclick=()=>{B.units=String(h.shares);$('#bUnits').value=B.units;prev()};
   prev();$('#bCancel').onclick=closeBuy;
-  $('#bForm').addEventListener('submit',async e=>{e.preventDefault();const c=calc();if(!c.valid){$('#bErr').className='small msg-bad';$('#bErr').textContent='Enter the units and a price above zero.';return}
+  $('#bForm').addEventListener('submit',async e=>{e.preventDefault();const c=calc();
+   if(!c.valid){$('#bErr').className='small msg-bad';$('#bErr').textContent=c.tooMany?`You can sell at most ${fu(h.shares)} units.`:'Enter the units and a price above zero.';return}
    $('#bErr').className='small';$('#bErr').textContent='Checking with your sheet…';
-   try{B.plan=await postFeed({action:'buy',ticker:h.ticker,units:c.u,costNOK:Math.round(c.cost*100)/100,dryRun:true});B.c=c;B.step='review';drawBuy()}
-   catch(x){$('#bErr').className='small msg-bad';$('#bErr').textContent='Couldn’t prepare the buy: '+x.message}});}
- else if(B.step==='review'){const s=B.plan.summary;
-  b.innerHTML=now+`<div class="bprev" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><span>Units</span><b>${esc(fu(s.oldShares))} → ${esc(fu(s.newShares))}</b></div><div><span>Avg cost (GAV)</span><b>${esc(f2(s.oldGav))} → ${esc(f2(s.newGav))}</b></div><div style="grid-column:1/-1"><span>Cost</span><b>${esc(money(s.costNOK))} <span style="font-weight:400;color:var(--ink2)">· ${esc(f2(s.costNOK/s.units))} kr per unit incl. fees</span></b></div>${Math.abs(B.c.dev)>25?`<div style="grid-column:1/-1" class="msg-bad small">The price is ${esc(Math.abs(B.c.dev).toFixed(0))}% ${B.c.dev<0?'below':'above'} today's ${esc(f2(B.h.price))} kr. Go back if that's a typo.</div>`:''}</div>
+   try{B.plan=await postFeed({action:B.side,ticker:h.ticker,units:c.u,amountNOK:Math.round(c.amt*100)/100,dryRun:true});B.c=c;B.step='review';drawBuy()}
+   catch(x){$('#bErr').className='small msg-bad';$('#bErr').textContent='Couldn’t prepare it: '+x.message}});}
+ else if(B.step==='review'){const s=B.plan.summary,c=B.c;
+  const top=sell?`<div><span>Units</span><b>${esc(fu(s.oldShares))} → ${esc(fu(s.newShares))}</b></div><div><span>Avg cost (GAV)</span><b>${esc(f2(s.oldGav))} <span style="font-weight:400;color:var(--ink2)">unchanged</span></b></div>
+     <div><span>You get</span><b>${esc(money(s.amountNOK))}</b></div><div><span>Realised gain</span><b class="${cls(s.realised)}">${esc(money(s.realised,'NOK',true))}</b></div>`
+   :`<div><span>Units</span><b>${esc(fu(s.oldShares))} → ${esc(fu(s.newShares))}</b></div><div><span>Avg cost (GAV)</span><b>${esc(f2(s.oldGav))} → ${esc(f2(s.newGav))}</b></div>
+     <div style="grid-column:1/-1"><span>Cost</span><b>${esc(money(s.amountNOK))} <span style="font-weight:400;color:var(--ink2)">· ${esc(f2(s.amountNOK/s.units))} kr per unit incl. fees</span></b></div>`;
+  b.innerHTML=now+`<div class="bprev" style="grid-template-columns:repeat(2,minmax(0,1fr))">${top}${devNote(c,h)}</div>
    <p class="small muted" style="margin:14px 0 0">These cells in your sheet will change:</p>
    <ul class="chg-list">${B.plan.changes.map(ch=>`<li><b>${esc(ch.sheet)}!${esc(ch.a1)}</b> <span class="muted">· ${esc(ch.note)}</span><br><code>${esc(exprOf(ch.before))}</code> → <code>${esc(exprOf(ch.after))}</code></li>`).join('')}</ul>
    <p class="small" id="bErr" role="alert" style="margin:10px 0 0"></p>
-   <div style="display:flex;gap:10px;margin-top:14px"><button class="btn pri" type="button" id="bGo">Confirm buy</button><button class="btn" type="button" id="bBack">Back</button></div>`;
+   <div style="display:flex;gap:10px;margin-top:14px"><button class="btn pri" type="button" id="bGo">Confirm ${sell?'sale':'buy'}</button><button class="btn" type="button" id="bBack">Back</button></div>`;
   $('#bBack').onclick=()=>{B.step='form';drawBuy()};
   $('#bGo').onclick=async()=>{const g=$('#bGo');g.disabled=true;g.textContent='Saving…';
-   try{B.res=await postFeed({action:'buy',ticker:h.ticker,units:B.c.u,costNOK:Math.round(B.c.cost*100)/100});B.step='done';drawBuy();fetchFeed(true)}
-   catch(x){g.disabled=false;g.textContent='Confirm buy';$('#bErr').className='small msg-bad';$('#bErr').textContent='Not saved: '+x.message}};}
+   try{B.res=await postFeed({action:B.side,ticker:h.ticker,units:c.u,amountNOK:Math.round(c.amt*100)/100});B.step='done';drawBuy();fetchFeed(true)}
+   catch(x){g.disabled=false;g.textContent='Confirm '+(sell?'sale':'buy');$('#bErr').className='small msg-bad';$('#bErr').textContent='Not saved: '+x.message}};}
  else{const s=B.res.summary;
-  b.innerHTML=`<p style="margin:4px 0 0">Saved to your sheet: <b>${esc(fu(s.units))} units</b> for ${esc(money(s.costNOK))}.</p>
-   <div class="bprev"><div><span>Units now</span><b>${esc(fu(s.newShares))}</b></div><div><span>Avg cost now</span><b>${esc(f2(s.newGav))} kr</b></div><div><span>Logged in</span><b>App_Log</b></div></div>
+  b.innerHTML=`<p style="margin:4px 0 0">Saved to your sheet: ${sell?'sold':'bought'} <b>${esc(fu(s.units))} units</b> for ${esc(money(s.amountNOK))}.</p>
+   <div class="bprev"><div><span>Units now</span><b>${esc(fu(s.newShares))}</b></div>${sell?`<div><span>Realised gain</span><b class="${cls(s.realised)}">${esc(money(s.realised,'NOK',true))}</b></div>`:`<div><span>Avg cost now</span><b>${esc(f2(s.newGav))} kr</b></div>`}<div><span>Logged in</span><b>App_Log</b></div></div>
    <p class="small" id="bErr" role="status" style="margin:10px 0 0"></p>
-   <div style="display:flex;gap:10px;margin-top:14px"><button class="btn pri" type="button" id="bDone">Done</button><button class="btn" type="button" id="bUndo">Undo this buy</button></div>`;
+   <div style="display:flex;gap:10px;margin-top:14px"><button class="btn pri" type="button" id="bDone">Done</button><button class="btn" type="button" id="bUndo">Undo this ${sell?'sale':'buy'}</button></div>`;
   $('#bDone').onclick=closeBuy;
   $('#bUndo').onclick=async()=>{const u=$('#bUndo');u.disabled=true;u.textContent='Undoing…';
    try{await postFeed({action:'undo'});$('#bErr').className='small msg-ok';$('#bErr').textContent='Undone. Your sheet is back to how it was.';u.textContent='Undone';fetchFeed(true)}
-   catch(x){u.disabled=false;u.textContent='Undo this buy';$('#bErr').className='small msg-bad';$('#bErr').textContent='Couldn’t undo: '+x.message}};}
+   catch(x){u.disabled=false;u.textContent='Undo this '+(sell?'sale':'buy');$('#bErr').className='small msg-bad';$('#bErr').textContent='Couldn’t undo: '+x.message}};}
 }
 $('#buyClose').onclick=closeBuy;bs.onclick=closeBuy;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!bm.hidden)closeBuy()});

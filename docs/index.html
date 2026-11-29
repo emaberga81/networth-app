@@ -640,17 +640,23 @@ async function postFeed(body){const c=cfgGet();if(!c)throw new Error('not connec
  const r=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,key:c.key}),redirect:'follow'});
  if(!r.ok)throw new Error('HTTP '+r.status);let j;try{j=await r.json()}catch(e){throw new Error('the script didn’t understand the request. Did you deploy the new version of the script?')}
  if(!j.ok)throw new Error(j.error==='unauthorized'?'wrong key':(j.error||'error'));return j}
-const pnum=v=>{const x=parseFloat(String(v??'').replace(/\s/g,'').replace(',','.'));return Number.isFinite(x)?x:NaN};
+const pnum=v=>{let t=String(v??'').replace(/[\s  ]|kr|nok|eur|€/gi,'');if(!t)return NaN;
+ const lc=t.lastIndexOf(','),ld=t.lastIndexOf('.');
+ if(lc>=0&&ld>=0){const dec=lc>ld?',':'.';t=t.split(dec==','?'.':',').join('');t=t.replace(dec,'.')}   // 11,441.17 or 11.441,17
+ else if(lc>=0){t=(t.match(/,/g).length>1)?t.split(',').join(''):t.replace(',','.')}                     // 1,234,567 or 11441,17
+ else if((t.match(/\./g)||[]).length>1)t=t.split('.').join('');                                          // 1.234.567
+ if(!/^-?\d*\.?\d+$/.test(t))return NaN;const x=parseFloat(t);return Number.isFinite(x)?x:NaN};
 const f2=(x,d=2)=>ok(x)?x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'–';
+const raw2=x=>ok(x)?(Math.round(x*100)/100).toFixed(2):'';
 const fu=x=>ok(x)?x.toLocaleString('en-US',{maximumFractionDigits:4}):'–';
 let B=null;
 const bm=$('#buyModal'),bs=$('#buyScrim');
 function closeBuy(){bm.hidden=true;bs.classList.remove('on');const t=B&&B.from;B=null;if(t)t.focus()}
 function openBuy(ticker,from){const h=m.hold.find(x=>x.ticker===ticker);if(!h)return;
- const eur=h.cur==='E';B={h,from,step:'form',ccy:eur?'EUR':'NOK',units:'',price:eur&&ok(m.eurnok)?f2(h.price/m.eurnok):f2(h.price),rate:ok(m.eurnok)?String(m.eurnok):'',fees:''};
+ const eur=h.cur==='E';B={h,from,step:'form',ccy:eur?'EUR':'NOK',units:'',price:eur&&ok(m.eurnok)?raw2(h.price/m.eurnok):raw2(h.price),rate:ok(m.eurnok)?String(m.eurnok):'',fees:''};
  bm.hidden=false;bs.classList.add('on');drawBuy();setTimeout(()=>$('#bUnits')?.focus(),50)}
 function calc(){const u=pnum(B.units),p=pnum(B.price),r=B.ccy==='EUR'?pnum(B.rate):1,fe=ok(pnum(B.fees))?pnum(B.fees):0;
- const cost=u*p*r+fe,ns=B.h.shares+u,ng=(B.h.shares*B.h.gav+cost)/ns;return {u,cost,ns,ng,valid:u>0&&p>0&&r>0}}
+ const cost=u*p*r+fe,ns=B.h.shares+u,ng=(B.h.shares*B.h.gav+cost)/ns,pn=p*r,dev=ok(B.h.price)&&B.h.price>0?(pn/B.h.price-1)*100:0;return {u,cost,ns,ng,pn,dev,valid:u>0&&p>0&&r>0}}
 const exprOf=v=>{if(typeof v==='number')return f2(v,3);const mm=String(v).match(/IFERROR\(\(((?:[^()]|\([^()]*\))*)\)/);return mm?mm[1]:String(v).slice(0,40)};
 function drawBuy(){const h=B.h,b=$('#buyBody');$('#buyTitle').textContent=(B.step==='done'?'Bought ':'Buy ')+h.name;
  const now=`<p class="small muted" style="margin:0 0 6px">${esc(h.ticker)} · now ${esc(fu(h.shares))} units · avg cost ${esc(f2(h.gav))} kr · price ${esc(f2(h.price))} kr</p>`;
@@ -663,8 +669,8 @@ function drawBuy(){const h=B.h,b=$('#buyBody');$('#buyTitle').textContent=(B.ste
    <div class="bprev" id="bPrev"></div>
    <p class="small" id="bErr" role="alert" style="margin:10px 0 0"></p>
    <div style="display:flex;gap:10px;margin-top:14px"><button class="btn pri" type="submit">Review</button><button class="btn" type="button" id="bCancel">Cancel</button></div></form>`;
-  if(h.cur==='E')seg($('#bCcy'),['EUR','NOK'],B.ccy,v=>{B.ccy=v;B.price=v==='EUR'&&ok(m.eurnok)?f2(pnum(B.price)/m.eurnok):v==='NOK'&&ok(m.eurnok)?f2(pnum(B.price)*m.eurnok):B.price;drawBuy()});
-  const prev=()=>{const c=calc();$('#bPrev').innerHTML=c.valid?`<div><span>Total cost</span><b>${esc(money(c.cost))}</b></div><div><span>Units after</span><b>${esc(fu(c.ns))}</b></div><div><span>Avg cost after</span><b>${esc(f2(c.ng))} kr</b></div>`:'<div style="grid-column:1/-1"><span>Enter units and price to see the new average cost</span></div>'};
+  if(h.cur==='E')seg($('#bCcy'),['EUR','NOK'],B.ccy,v=>{B.ccy=v;B.price=v==='EUR'&&ok(m.eurnok)?raw2(pnum(B.price)/m.eurnok):v==='NOK'&&ok(m.eurnok)?raw2(pnum(B.price)*m.eurnok):B.price;drawBuy()});
+  const prev=()=>{const c=calc();$('#bPrev').innerHTML=c.valid?`<div><span>Total cost</span><b>${esc(money(c.cost))}</b></div><div><span>Units after</span><b>${esc(fu(c.ns))}</b></div><div><span>Avg cost after</span><b>${esc(f2(c.ng))} kr</b></div>${Math.abs(c.dev)>25?`<div style="grid-column:1/-1" class="msg-bad small">Check the price: ${esc(f2(c.pn))} kr per unit is ${esc(Math.abs(c.dev).toFixed(0))}% ${c.dev<0?'below':'above'} today's ${esc(f2(B.h.price))} kr.</div>`:''}`:'<div style="grid-column:1/-1"><span>Enter units and price to see the new average cost</span></div>'};
   for(const [id,k] of [['bUnits','units'],['bPrice','price'],['bRate','rate'],['bFees','fees']]){const el=$('#'+id);if(el)el.addEventListener('input',()=>{B[k]=el.value;prev()})}
   prev();$('#bCancel').onclick=closeBuy;
   $('#bForm').addEventListener('submit',async e=>{e.preventDefault();const c=calc();if(!c.valid){$('#bErr').className='small msg-bad';$('#bErr').textContent='Enter the units and a price above zero.';return}
@@ -672,7 +678,7 @@ function drawBuy(){const h=B.h,b=$('#buyBody');$('#buyTitle').textContent=(B.ste
    try{B.plan=await postFeed({action:'buy',ticker:h.ticker,units:c.u,costNOK:Math.round(c.cost*100)/100,dryRun:true});B.c=c;B.step='review';drawBuy()}
    catch(x){$('#bErr').className='small msg-bad';$('#bErr').textContent='Couldn’t prepare the buy: '+x.message}});}
  else if(B.step==='review'){const s=B.plan.summary;
-  b.innerHTML=now+`<div class="bprev" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><span>Units</span><b>${esc(fu(s.oldShares))} → ${esc(fu(s.newShares))}</b></div><div><span>Avg cost (GAV)</span><b>${esc(f2(s.oldGav))} → ${esc(f2(s.newGav))}</b></div><div style="grid-column:1/-1"><span>Cost</span><b>${esc(money(s.costNOK))}</b></div></div>
+  b.innerHTML=now+`<div class="bprev" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><span>Units</span><b>${esc(fu(s.oldShares))} → ${esc(fu(s.newShares))}</b></div><div><span>Avg cost (GAV)</span><b>${esc(f2(s.oldGav))} → ${esc(f2(s.newGav))}</b></div><div style="grid-column:1/-1"><span>Cost</span><b>${esc(money(s.costNOK))} <span style="font-weight:400;color:var(--ink2)">· ${esc(f2(s.costNOK/s.units))} kr per unit incl. fees</span></b></div>${Math.abs(B.c.dev)>25?`<div style="grid-column:1/-1" class="msg-bad small">The price is ${esc(Math.abs(B.c.dev).toFixed(0))}% ${B.c.dev<0?'below':'above'} today's ${esc(f2(B.h.price))} kr. Go back if that's a typo.</div>`:''}</div>
    <p class="small muted" style="margin:14px 0 0">These cells in your sheet will change:</p>
    <ul class="chg-list">${B.plan.changes.map(ch=>`<li><b>${esc(ch.sheet)}!${esc(ch.a1)}</b> <span class="muted">· ${esc(ch.note)}</span><br><code>${esc(exprOf(ch.before))}</code> → <code>${esc(exprOf(ch.after))}</code></li>`).join('')}</ul>
    <p class="small" id="bErr" role="alert" style="margin:10px 0 0"></p>

@@ -660,7 +660,10 @@ function renderStatus(){
 function render(){try{m=M()}catch(e){console.error(e);return}
  for(const f of [renderHero,renderOverview,renderPort,renderHoldings,renderAlloc,renderHist,renderFire])try{f()}catch(e){console.error(f.name,e)}
  renderStatus()}
-const quiet=()=>document.documentElement.classList.add('noanim');
+let shownAt=Date.now();
+const quiet=()=>{if(Date.now()-shownAt>4000)document.documentElement.classList.add('noanim')};
+// restart bar animations explicitly (Android WebView doesn't always replay them when a page is shown again)
+const playBars=root=>{if(!root)return;root.querySelectorAll('.br .bt i,.br .bt u').forEach(el=>{el.style.animation='none'});void root.offsetWidth;root.querySelectorAll('.br .bt i,.br .bt u').forEach(el=>{el.style.animation=''})};
 let pend=0;const later=()=>{if(pend)return;pend=requestAnimationFrame(()=>{pend=0;quiet();render()})};
 
 document.querySelectorAll('#holdTbl th').forEach(th=>th.addEventListener('click',()=>{const k=th.dataset.k;if(st.sort===k)st.dir*=-1;else{st.sort=k;st.dir=k==='name'?1:-1}renderHoldings()}));
@@ -799,11 +802,11 @@ const openM=o=>{drawer.classList.toggle('on',o);scrim.classList.toggle('on',o);m
 mb.onclick=()=>openM(true);$('#closeBtn').onclick=()=>openM(false);scrim.onclick=()=>openM(false);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')openM(false)});
 const ALLP=[...PAGES,['setup','Data source','','--ink2']];
-const route=()=>{document.documentElement.classList.remove('noanim');const h=location.hash.slice(1),p=ALLP.find(x=>x[0]===h)||PAGES[0];
+const route=()=>{document.documentElement.classList.remove('noanim');shownAt=Date.now();const h=location.hash.slice(1),p=ALLP.find(x=>x[0]===h)||PAGES[0];
  for(const [id] of ALLP)document.getElementById(id).hidden=id!==p[0];
  drawer.querySelectorAll('a').forEach(a=>{if(a.getAttribute('href')==='#'+p[0])a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  const t=$('#ptitle');t.style.setProperty('--l','var('+p[3]+')');t.querySelector('span').textContent=p[1];
- document.title=p[1]+' · Net Worth';openM(false);window.scrollTo(0,0)};
+ document.title=p[1]+' · Net Worth';requestAnimationFrame(()=>playBars(document.getElementById(p[0])));openM(false);window.scrollTo(0,0)};
 window.addEventListener('hashchange',route);window.addEventListener('load',()=>setTimeout(()=>window.scrollTo(0,0),0));drawer.addEventListener('click',e=>{if(e.target.closest('a'))setTimeout(()=>openM(false),0)});
 route();
 if(BUILD==='pages'){if(!cfgGet()){location.hash='#setup';$('#refresh').hidden=true}}

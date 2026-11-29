@@ -64,7 +64,7 @@ section[hidden]{display:none}
 .seg{display:inline-flex;border:1px solid var(--rule);border-radius:22px;padding:3px;gap:2px;flex-wrap:wrap}
 .seg button{min-height:38px;padding:0 14px;border:0;border-radius:19px;background:none;cursor:pointer;font-weight:600;font-size:14px;color:var(--ink2)}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-areas:'a c' 'k c';grid-template-rows:auto 1fr;column-gap:clamp(20px,3vw,44px);row-gap:0}.pf{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,44px)}.ha{grid-area:a}.hk{grid-area:k}.hc{grid-area:c}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-areas:'a c' 's c';grid-template-rows:auto 1fr;align-items:start;column-gap:clamp(20px,3vw,44px);row-gap:0}.pf{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,44px)}.ha{grid-area:a}.hs{grid-area:s}.hk{grid-area:k}.hc{grid-area:c}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 20px;margin-top:22px}
 .kpi .v{font-size:clamp(22px,2.4vw,28px);font-weight:800;white-space:nowrap}
 .kpi .l{font-size:13px;color:var(--ink2)}
@@ -95,6 +95,7 @@ tfoot td{font-weight:800;border-bottom:0}
 td .nm{font-weight:600}td .tk{font-size:13px;color:var(--ink2)}
 td .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:0}
 .fund{display:flex;align-items:center;gap:12px}
+.stats{margin-top:18px;border-top:1px solid var(--rule)}.stats summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:48px;font-weight:600;cursor:pointer}.stats summary::-webkit-details-marker{display:none}.stats summary svg{transition:transform .2s}.stats[open] summary svg{transform:rotate(180deg)}
 .fl{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}.fl:first-child{margin-top:0}
 .fi{width:100%;font:inherit;font-size:16px;min-height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--rule);background:var(--bg);color:var(--ink)}
 .btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}.btn.pri:hover{opacity:.9;background:var(--ink)}
@@ -109,8 +110,8 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 14px;bo
 .fstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:18px;margin-top:20px}
 footer{padding:28px max(5vw,16px);color:var(--ink2);font-size:13px;border-top:1px solid var(--rule)}
 details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
-@media(max-width:900px){.pf{grid-template-columns:minmax(0,1fr)}.hero{grid-template-areas:'a' 'c' 'k';row-gap:24px}.hero,.grid2{grid-template-columns:minmax(0,1fr)}.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){#rangeSeg,#pRangeSeg{flex-wrap:nowrap}#rangeSeg button,#pRangeSeg button{padding:0 9px}.grid3{grid-template-columns:minmax(0,1fr)}.fig{min-height:260px}table{font-size:13px}.status span{display:none}.br{grid-template-columns:minmax(0,7em) minmax(0,1fr) 5.2em;font-size:14px}}
+@media(max-width:900px){.pf{grid-template-columns:minmax(0,1fr)}.hero{grid-template-areas:'a' 'c' 's';row-gap:16px}.hero,.grid2{grid-template-columns:minmax(0,1fr)}.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){#rangeKpis{margin-top:0!important;column-gap:12px}#rangeKpis .v{font-size:17px!important}#rangeSeg,#pRangeSeg{flex-wrap:nowrap}#rangeSeg button,#pRangeSeg button{padding:0 9px}.grid3{grid-template-columns:minmax(0,1fr)}.fig{min-height:260px}table{font-size:13px}.status span{display:none}.br{grid-template-columns:minmax(0,7em) minmax(0,1fr) 5.2em;font-size:14px}}
 </style>
 </head>
 <body>
@@ -137,12 +138,15 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
   <div class="big" id="heroValue">–</div>
   <div class="chg" id="heroChg"></div>
  </div>
- <div class="hk"><div class="kpis" id="kpis"></div></div>
+ <div class="hs">
+  <div class="kpis" id="rangeKpis" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-top:28px"></div>
+  <details class="stats" id="statsBox"><summary><span>Stats</span><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+   <div class="kpis" id="statsKpis" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:4px"></div></details>
+ </div>
  <div class="hc">
   <div class="seg" role="group" aria-label="Time range" id="rangeSeg"></div>
-  <div class="legend"><span class="muted" id="rangeLbl">Net worth by month</span></div>
   <div class="fig" id="nwFig"><svg role="img" aria-label="Net worth by month"></svg><div class="tip"></div></div>
-  <div class="kpis" id="rangeKpis" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-top:14px"></div>
+
   <p class="small muted" id="rangeNote" style="margin:10px 0 0"></p>
  </div>
 </div>
@@ -383,7 +387,7 @@ const badge=p=>`<span class="pb" style="--pc:var(${pcol(p)})" title="${esc(p)}" 
 const GC={'Funds & ETFs':'var(--c1)','Pension':'var(--c3)','Bonds':'var(--c2)'};
 let st={cur:'NOK',grp:'All',q:'',sort:'value',dir:-1,hist:'priv',range:'YTD',prange:'YTD',pview:'own'};
 try{const p=JSON.parse(localStorage.getItem('nw-ui')||'{}');Object.assign(st,p)}catch(e){}
-const save=()=>{try{localStorage.setItem('nw-ui',JSON.stringify({cur:st.cur,grp:st.grp,hist:st.hist,range:st.range,prange:st.prange,pview:st.pview}))}catch(e){}};
+const save=()=>{try{localStorage.setItem('nw-ui',JSON.stringify({cur:st.cur,grp:st.grp,hist:st.hist,range:st.range,prange:st.prange,pview:st.pview,statsOpen:st.statsOpen}))}catch(e){}};
 let m;
 function seg(el,opts,val,on){el.innerHTML=opts.map(o=>`<button type="button" aria-pressed="${o===val}">${esc(o)}</button>`).join('');
  el.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>on(opts[i]))}
@@ -406,22 +410,16 @@ function renderHero(){
  const phrase=rg==='MAX'||trunc?(first?'since '+lab(first):''):RANGES[rg];
  $('#heroTitle').textContent=ok(pc)?`Net worth is ${pc>=0?'up':'down'} ${Math.abs(pc).toFixed(1)}% ${phrase}`:'Net worth';
  $('#heroValue').textContent=money(now,c);
- $('#heroChg').innerHTML=`<span class="${cls(chg)}">${esc(money(chg,c,true))} ${esc(phrase)}</span> <span class="muted">· ${esc(pct(n.mtd))} this month</span>`;
- $('#rangeLbl').textContent=first?`Net worth by month, ${RLBL[rg]} (${lab(first)} – ${lab(last)})`:'Net worth by month';
+ $('#heroChg').innerHTML=`<span class="${cls(chg)}">${esc(money(chg,c,true))} ${esc(phrase)}</span>`;
  const d=sl.slice(1).map((p,i)=>({p,v:p[c]-sl[i][c]}));
  const best=d.reduce((a,x)=>!a||x.v>a.v?x:a,null),worst=d.reduce((a,x)=>!a||x.v<a.v?x:a,null),avg=d.length?d.reduce((s2,x)=>s2+x.v,0)/d.length:NaN,ups=d.filter(x=>x.v>0).length;
- $('#rangeKpis').innerHTML=[[short(start,c),'Start · '+(first?slab(first):''),''],[money(chg,c,true),'Change',cls(chg)],[pct(pc),'Change %',cls(pc)],
-  [best?money(best.v,c,true):'–','Best month'+(best?' · '+slab(best.p):''),cls(best?.v)],[worst?money(worst.v,c,true):'–','Worst month'+(worst?' · '+slab(worst.p):''),cls(worst?.v)],
+ $('#rangeKpis').innerHTML=[[short(start,c),'Start · '+(first?slab(first):''),''],[money(chg,c,true),'Change',cls(chg)],[pct(pc),'Change %',cls(pc)]]
+  .map(([v,l,k])=>`<div class="kpi"><div class="v ${k}" style="font-size:20px">${esc(v)}</div><div class="l">${esc(l)}</div></div>`).join('');
+ $('#statsKpis').innerHTML=[[best?money(best.v,c,true):'–','Best month'+(best?' · '+slab(best.p):''),cls(best?.v)],[worst?money(worst.v,c,true):'–','Worst month'+(worst?' · '+slab(worst.p):''),cls(worst?.v)],
   [ok(avg)?money(avg,c,true):'–','Average per month',cls(avg)],[d.length?ups+' of '+d.length:'–','Months up','']]
   .map(([v,l,k])=>`<div class="kpi"><div class="v ${k}" style="font-size:20px">${esc(v)}</div><div class="l">${esc(l)}</div></div>`).join('');
  const used=['Current_Year',...m.tabs].join(', ');
  $('#rangeNote').textContent=(trunc&&H.length?`Your sheet has monthly net worth from ${lab(H[0])}, so ${rg} shows everything there is. `:'')+`Using tabs: ${used}. New tabs named like a year (“2026”, “2027”) are added automatically.`;
- const p=m.priv.find(x=>/^total/i.test(x.name))||{};
- const k=[[short(p.v),'Investment portfolio',`<span class="${cls(p.ytd)}">${esc(pct(p.ytd))}</span> YTD`],
-  [pct(m.fire.fi,1,false),'Financially independent',esc(m.fire.date?'FIRE est. '+m.fire.date:'')],
-  [money(m.dayKr,'NOK',true),'Funds today',`<span class="${cls(m.dayPct)}">${esc(pct(m.dayPct,2))}</span>`],
-  [pct(m.ter,2,false),'Average fund fee (TER)','weighted by value']];
- $('#kpis').innerHTML=k.map(([v,l,s2])=>`<div class="kpi"><div class="v">${esc(v)}</div><div class="l">${esc(l)}</div><div class="small muted">${s2}</div></div>`).join('');
  lineChart('nwFig',{labels:sl.map(slab),series:[{name:'Net worth',color:'--c1',values:sl.map(x=>x[c]),area:true}],fmt:v=>money(v,c),tick:v=>short(v,c),
   extra:i=>i>0?`<div>vs month before: <b>${esc(money(sl[i][c]-sl[i-1][c],c,true))}</b></div>`:''});
 }
@@ -618,6 +616,7 @@ function startFeed(){MODE='feed';$('#refresh').hidden=false;
   catch(x){say('Couldn’t connect: '+x.message,'msg-bad')}});
  $('#feedOff').addEventListener('click',()=>{cfgSet(null);try{localStorage.removeItem('nw-cache')}catch(e){}$('#feedKey').value='';say('Disconnected. Data removed from this device.');
   if(BUILD==='pages'){MODE='none';putData({});$('#refresh').hidden=true;render()}else location.reload()});}
+{const sb=$('#statsBox');sb.open=!!st.statsOpen;sb.addEventListener('toggle',()=>{st.statsOpen=sb.open;save()})}
 if(BUILD==='pages'){MODE='none';if(cfgGet())startFeed()}
 render();
 const PAGES=[['overview','Overview','Net worth and what it\u2019s made of','--c1'],['investments','Investments','Return vs money paid in','--c5'],['holdings','Holdings','Every fund, gain and fee','--c2'],['allocation','Allocation','Targets, rebalancing, exposure','--c3'],['history','History','Paid in vs value over time','--c4'],['fire','FIRE','Road to financial independence','--ink']];

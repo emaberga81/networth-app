@@ -20,7 +20,7 @@
  --d1:light-dark(#257de0,#338ced);--d2:light-dark(#f47230,#e76624);--d3:light-dark(#00b894,#00a888);--d4:light-dark(#f2a600,#d28e05);--d5:light-dark(#ee7fac,#e24d8b);--d6:light-dark(#008a17,#0aac23);--d7:light-dark(#6a4ce2,#9887ef);--d0:light-dark(#b9bfc9,#4b5260);
  --up:light-dark(#00803a,#3ccf7a);--down:light-dark(#c62828,#ff7a72);--neg:light-dark(#e06666,#d65a5a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
 h1,h2,h3{font-weight:800;line-height:1.05;margin:0;text-wrap:balance}
 h1{font-size:clamp(30px,4.4vw,48px)}h2{font-size:clamp(24px,3vw,34px)}h3{font-size:18px;font-weight:600}
@@ -96,6 +96,20 @@ tfoot td{font-weight:800;border-bottom:0}
 td .nm{font-weight:600}td .tk{font-size:13px;color:var(--ink2)}
 td .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:0}
 .fund{display:flex;align-items:center;gap:12px}
+.lock{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:max(24px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));overflow:auto}
+body.locked{overflow:hidden}body.locked>nav,body.locked>header,body.locked>main>section,body.locked>footer{visibility:hidden}
+.lk{width:min(320px,100%);display:flex;flex-direction:column;align-items:center;text-align:center}
+.lk-logo{margin-bottom:18px}.lk h2{font-size:24px}.lk #lockS{margin:8px 0 0;min-height:1em;max-width:30ch}
+.pdots{display:flex;gap:14px;justify-content:center;margin:26px 0 6px;min-height:16px}.pdots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--ink);transition:background .1s}.pdots i.on{background:var(--ink)}
+.pdots.shake{animation:shk .35s}@keyframes shk{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+#lockMsg{min-height:2.6em;margin:6px 0 4px}
+.pad{display:grid;grid-template-columns:repeat(3,72px);gap:14px 26px;justify-content:center}
+.pad button{width:72px;height:72px;border-radius:50%;border:0;background:var(--panel);font:600 26px Figtree,system-ui,sans-serif;color:var(--ink);cursor:pointer;display:grid;place-items:center;-webkit-tap-highlight-color:transparent}
+.pad button:active{background:var(--rule)}.pad button[data-k=del],.pad button[data-k=bio]{background:none}.pad button.nx{background:var(--ink);color:var(--bg);font-size:15px}.pad button.nx:disabled{opacity:.25}
+.lkb{display:flex;flex-direction:column;gap:10px;width:100%;margin-top:26px}.lkb .btn{width:100%}.btn.danger{background:var(--down);border-color:var(--down);color:#fff}
+.linkb{margin-top:22px;border:0;background:none;color:var(--ink2);font:inherit;font-size:15px;text-decoration:underline;cursor:pointer;min-height:44px}
+.swr{display:flex;align-items:center;gap:10px;margin-top:14px;min-height:44px;font-weight:600;cursor:pointer}.swr input{width:22px;height:22px;accent-color:var(--ink)}
+@media(max-height:640px){.pad{gap:10px 22px}.pad button{width:62px;height:62px;font-size:22px}.lk-logo{display:none}}
 @keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes fadein{from{opacity:0}to{opacity:1}}
 @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
@@ -257,6 +271,12 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px"><button class="btn pri" type="submit">Connect</button><button class="btn" type="button" id="feedOff">Disconnect</button></div>
   <p id="feedMsg" class="small" role="status" style="margin:14px 0 0"></p>
  </form>
+ <div class="card" id="secCard" hidden style="margin-top:18px">
+  <h3>Security</h3><p class="small muted" id="secTxt" style="margin:6px 0 0"></p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="btn" type="button" id="pinSet">Set a PIN</button><button class="btn" type="button" id="pinOffBtn" hidden>Turn off PIN</button></div>
+  <label class="swr" id="bioRow" hidden><input type="checkbox" id="bioChk"><span>Unlock with fingerprint</span></label>
+  <p class="small" id="secMsg" role="status" style="margin:10px 0 0"></p>
+ </div>
  <details style="margin-top:18px"><summary>How to set up the script</summary>
   <ol style="margin:0;padding-left:1.3em;line-height:1.7">
    <li>Open your Net Worth sheet → <b>Extensions → Apps Script</b>.</li>
@@ -272,6 +292,17 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 <div class="modal" id="buyModal" role="dialog" aria-modal="true" aria-labelledby="buyTitle" hidden>
  <div class="mh"><h3 id="buyTitle">Buy</h3><button class="mbtn" id="buyClose" type="button" aria-label="Close"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 4l10 10M14 4L4 14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
  <div id="buyBody"></div>
+</div>
+<div class="lock" id="lock" hidden role="dialog" aria-modal="true" aria-labelledby="lockT">
+ <div class="lk">
+  <svg class="lk-logo" width="56" height="56" viewBox="0 0 108 108" aria-hidden="true"><rect width="108" height="108" rx="26" fill="#257de0"/><path fill="#fff" fill-opacity=".35" d="M33,71h42v4h-42z"/><path fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M34,62 L46,50 L56,57 L72,40"/><circle cx="72" cy="40" r="6.5" fill="#fff"/></svg>
+  <h2 id="lockT">Enter your PIN</h2><p id="lockS" class="muted small"></p>
+  <div class="pdots" id="lockDots" aria-hidden="true"></div>
+  <p id="lockMsg" class="small" role="status" aria-live="polite"></p>
+  <div class="pad" id="pad"></div>
+  <div id="lockBtns" class="lkb" hidden><button class="btn pri" type="button" id="lockYes">OK</button><button class="btn" type="button" id="lockNo">Cancel</button></div>
+  <button class="linkb" type="button" id="lockAlt" hidden></button>
+ </div>
 </div>
 </main>
 
@@ -713,8 +744,8 @@ async function refresh(){if(MODE==='feed')return fetchFeed(true);if(!mcp)return;
  stamp=Date.now();b.disabled=false;b.textContent='Refresh';render()}
 $('#refresh').addEventListener('click',refresh);
 /* ---------- data via the private Apps Script feed (GitHub Pages / Android app) ---------- */
-const cfgGet=()=>{try{const c=JSON.parse(localStorage.getItem('nw-feed')||'null');return c&&c.url&&c.key?c:null}catch(e){return null}};
-const cfgSet=c=>{try{c?localStorage.setItem('nw-feed',JSON.stringify(c)):localStorage.removeItem('nw-feed')}catch(e){}};
+let cfgGet=()=>{try{const c=JSON.parse(localStorage.getItem('nw-feed')||'null');return c&&c.url&&c.key?c:null}catch(e){return null}};
+let cfgSet=c=>{try{c?localStorage.setItem('nw-feed',JSON.stringify(c)):localStorage.removeItem('nw-feed')}catch(e){}};
 const putData=d=>{for(const k of Object.keys(raw))delete raw[k];Object.assign(raw,d)};
 async function callFeed(c,fresh){const u=c.url+(c.url.includes('?')?'&':'?')+'key='+encodeURIComponent(c.key)+(fresh?'&fresh=1':'');
  const r=await fetch(u,{redirect:'follow',cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);
@@ -722,22 +753,130 @@ async function callFeed(c,fresh){const u=c.url+(c.url.includes('?')?'&':'?')+'ke
  if(!j.ok)throw new Error(j.error==='unauthorized'?'wrong key':(j.error||'error'));return j}
 let feedBusy=false;
 async function fetchFeed(fresh){const c=cfgGet();if(!c||feedBusy)return;feedBusy=true;const b=$('#refresh');b.disabled=true;b.textContent='Refreshing…';
- try{const j=await callFeed(c,fresh);putData(j.data);feedAt=j.updated||Date.now();feedErr='';try{localStorage.setItem('nw-cache',JSON.stringify(j))}catch(e){}quiet();render()}
+ try{const j=await callFeed(c,fresh);if(!cfgGet())return;putData(j.data);feedAt=j.updated||Date.now();feedErr='';cacheSet(j);quiet();render()}
  catch(e){feedErr=e.message||'network error';renderStatus()}
  finally{feedBusy=false;b.disabled=false;b.textContent='Refresh'}}
 function startFeed(){MODE='feed';$('#refresh').hidden=false;
- try{const j=JSON.parse(localStorage.getItem('nw-cache')||'null');if(j&&j.data){putData(j.data);feedAt=j.updated;render()}}catch(e){}
+ try{const j=cacheGet();if(j&&j.data){putData(j.data);feedAt=j.updated;render()}}catch(e){}
  renderStatus();fetchFeed();
  if(!window.__feedTimer){window.__feedTimer=setInterval(()=>fetchFeed(),15*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&MODE==='feed'&&(!feedAt||Date.now()-new Date(feedAt)>5*60*1000))fetchFeed()})}}
 {const f=$('#feedForm'),msg=$('#feedMsg'),c0=cfgGet();if(c0){$('#feedUrl').value=c0.url;$('#feedKey').value=c0.key}
  const say=(t,k)=>{msg.textContent=t;msg.className='small '+(k||'')};
  f.addEventListener('submit',async e=>{e.preventDefault();const c={url:$('#feedUrl').value.trim(),key:$('#feedKey').value.trim()};
   if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(c.url)){say('That doesn’t look like an Apps Script web app URL.','msg-bad');return}
-  say('Connecting…');try{const j=await callFeed(c,true);cfgSet(c);putData(j.data);feedAt=j.updated;feedErr='';try{localStorage.setItem('nw-cache',JSON.stringify(j))}catch(x){}
-   say('Connected. Your numbers are loaded.','msg-ok');startFeed();render();setTimeout(()=>{location.hash='#overview'},700)}
+  say('Connecting…');try{const j=await callFeed(c,true);cfgSet(c);putData(j.data);feedAt=j.updated;feedErr='';cacheSet(j);
+   say('Connected. Your numbers are loaded.','msg-ok');startFeed();render();renderSec();
+   const goOn=()=>setTimeout(()=>{location.hash='#overview'},300);if(BUILD==='pages'&&!pinOn())showLock('set1',{canSkip:true,onDone:goOn});else goOn()}
   catch(x){say('Couldn’t connect: '+x.message,'msg-bad')}});
- $('#feedOff').addEventListener('click',()=>{cfgSet(null);try{localStorage.removeItem('nw-cache')}catch(e){}$('#feedKey').value='';say('Disconnected. Data removed from this device.');
+ $('#feedOff').addEventListener('click',()=>{if(pinOn())wipeAll();else{cfgSet(null);cacheSet(null)}renderSec();$('#feedKey').value='';say('Disconnected. Data removed from this device.');
   if(BUILD==='pages'){MODE='none';putData({});$('#refresh').hidden=true;render()}else location.reload()});}
+/* ---------- PIN lock + encrypted storage (app / GitHub Pages) ----------
+   With a PIN, the script URL, key and cached data are kept AES-encrypted with a random data key.
+   The data key is wrapped by the PIN (PBKDF2) and, in the Android app, optionally by a fingerprint-
+   protected key in the phone's keystore. Nothing readable is stored while the app is locked. */
+const NAT=window.NetWorthNative||null;
+const b64=u8=>{let s='';for(const c of u8)s+=String.fromCharCode(c);return btoa(s)},ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+const SEC={vault:null,dk:null,data:null};
+const pinOn=()=>BUILD==='pages'&&!!LS.get('nw-vault');
+const jparse=s=>{try{return JSON.parse(s||'null')}catch(e){return null}};
+const plainCfg=()=>{const c=jparse(LS.get('nw-feed'));return c&&c.url&&c.key?c:null},plainCache=()=>jparse(LS.get('nw-cache'));
+async function kekFromPin(pin,salt,iter){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+const aesKey=raw=>crypto.subtle.importKey('raw',raw,{name:'AES-GCM'},false,['encrypt','decrypt']);
+async function enc(key,u8){const iv=crypto.getRandomValues(new Uint8Array(12));return {iv:b64(iv),ct:b64(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,u8)))}}
+async function dec(key,o){return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(o.iv)},key,ub64(o.ct)))}
+async function saveVault(){if(!SEC.dk||!SEC.vault)return;SEC.vault.box=await enc(await aesKey(SEC.dk),new TextEncoder().encode(JSON.stringify(SEC.data)));LS.set('nw-vault',JSON.stringify(SEC.vault))}
+async function setPin(pin){const salt=crypto.getRandomValues(new Uint8Array(16)),iter=310000;
+ if(!SEC.dk)SEC.dk=crypto.getRandomValues(new Uint8Array(32));if(!SEC.data)SEC.data={feed:plainCfg(),cache:plainCache()};
+ SEC.vault={v:1,len:pin.length,salt:b64(salt),iter,wrap:await enc(await kekFromPin(pin,salt,iter),SEC.dk),box:null};
+ await saveVault();LS.set('nw-feed',null);LS.set('nw-cache',null)}
+async function openWith(v,dk){const data=JSON.parse(new TextDecoder().decode(await dec(await aesKey(dk),v.box)));SEC.vault=v;SEC.dk=dk;SEC.data=data;return true}
+async function checkPin(pin){const v=jparse(LS.get('nw-vault'));if(!v)return false;let dk;try{dk=await dec(await kekFromPin(pin,ub64(v.salt),v.iter),v.wrap)}catch(e){return false}return openWith(v,dk)}
+function pinOff(){if(!SEC.data)return;LS.set('nw-feed',SEC.data.feed?JSON.stringify(SEC.data.feed):null);LS.set('nw-cache',SEC.data.cache?JSON.stringify(SEC.data.cache):null);
+ LS.set('nw-vault',null);try{NAT&&NAT.bioDisable()}catch(e){}SEC.vault=SEC.dk=SEC.data=null}
+function wipeAll(){['nw-vault','nw-feed','nw-cache','nw-pinfail'].forEach(k=>LS.set(k,null));try{NAT&&NAT.bioDisable()}catch(e){}SEC.vault=SEC.dk=SEC.data=null}
+// storage used by the rest of the page
+cfgGet=()=>pinOn()?(SEC.data&&SEC.data.feed&&SEC.data.feed.url?SEC.data.feed:null):plainCfg();
+cfgSet=c=>{if(pinOn()){if(SEC.data){SEC.data.feed=c;saveVault()}}else LS.set('nw-feed',c?JSON.stringify(c):null)};
+const cacheGet=()=>pinOn()?(SEC.data?SEC.data.cache:null):plainCache();
+const cacheSet=j=>{if(pinOn()){if(SEC.data){SEC.data.cache=j;saveVault()}}else LS.set('nw-cache',j?JSON.stringify(j):null)};
+// fingerprint (Android app only)
+const bioCb={};window.__nwBio=(id,ok,val,err)=>{const f=bioCb[id];delete bioCb[id];if(f)f({ok,val,err})};
+const bioCall=(fn,...a)=>new Promise(res=>{const id='b'+Math.random().toString(36).slice(2);bioCb[id]=res;try{NAT[fn](...a,id)}catch(e){delete bioCb[id];res({ok:false,err:String(e)})}});
+const bioAvail=()=>{try{return !!(NAT&&NAT.bioAvailable())}catch(e){return false}};
+const bioOn=()=>{try{return pinOn()&&!!(NAT&&NAT.bioEnabled())}catch(e){return false}};
+async function bioUnlock(){const r=await bioCall('bioUnlock');if(!r.ok)return r;try{await openWith(jparse(LS.get('nw-vault')),ub64(r.val));return {ok:true}}catch(e){return {ok:false,err:'data'}}}
+// wrong PIN: short waits that grow, never a wipe
+const failGet=()=>jparse(LS.get('nw-pinfail'))||{n:0,until:0};
+const failAdd=()=>{const f=failGet();f.n++;if(f.n>=5)f.until=Date.now()+Math.min(15*60e3,30e3*2**(f.n-5));LS.set('nw-pinfail',JSON.stringify(f));return f};
+
+/* lock screen */
+const LK={mode:'',buf:'',first:'',onDone:null,canSkip:false,bioTried:false};
+const lockEl=$('#lock');
+function lockSay(t,bad){const s=$('#lockMsg');s.textContent=t||'';s.className='small '+(bad?'msg-bad':'muted')}
+function drawLock(){const m=LK.mode,v=jparse(LS.get('nw-vault')),len=m==='unlock'||m==='verify'?(v?v.len:4):m==='set2'?LK.first.length:Math.max(4,LK.buf.length);
+ const T={unlock:['Enter your PIN',''],verify:['Enter your current PIN',''],set1:['Choose a PIN','4 to 8 digits. Only you know it, and it stays on this phone.'],set2:['Confirm your PIN',''],
+  bio:['Unlock with fingerprint too?','You can still use your PIN any time.'],reset:['Reset the app on this phone?','This removes the saved connection and data from this phone. You’ll need the script URL and key again to reconnect.']}[m]||['',''];
+ $('#lockT').textContent=T[0];$('#lockS').textContent=T[1];
+ const keys=m==='bio'||m==='reset';$('#lockDots').hidden=keys;$('#pad').hidden=keys;$('#lockBtns').hidden=!keys;
+ $('#lockDots').innerHTML=keys?'':Array.from({length:len},(_,i)=>`<i class="${i<LK.buf.length?'on':''}"></i>`).join('');
+ const bioKey=m==='unlock'&&bioOn(),next=m==='set1';
+ $('#pad').innerHTML=['1','2','3','4','5','6','7','8','9',bioKey?'bio':next?'next':'','0','del'].map(k=>k===''?'<span></span>':
+  k==='bio'?'<button type="button" data-k="bio" aria-label="Use fingerprint"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M12 11v3M8.5 9.5a3.5 3.5 0 0 1 7 0V14a7 7 0 0 1-1 3.6M8.5 12.5V14a3.5 3.5 0 0 0 .4 1.6M5.5 10a6.5 6.5 0 0 1 13 0v3M5.5 13.5V14c0 2.3 1.2 4.4 3 5.6"/></svg></button>':
+  k==='next'?`<button type="button" data-k="next" class="nx" ${LK.buf.length<4?'disabled':''}>Next</button>`:
+  k==='del'?'<button type="button" data-k="del" aria-label="Delete"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11v12H9l-6-6z"/><path d="M13 10l4 4M17 10l-4 4"/></svg></button>':
+  `<button type="button" data-k="${k}">${k}</button>`).join('');
+ const alt=$('#lockAlt');alt.hidden=!(m==='unlock'||(m==='set1'&&LK.canSkip)||m==='verify'||m==='set2');
+ alt.textContent=m==='unlock'?'Forgot PIN?':m==='set1'?'Not now':'Cancel';
+ $('#lockYes').textContent=m==='bio'?'Use fingerprint':'Reset';$('#lockYes').className='btn pri'+(m==='reset'?' danger':'');$('#lockNo').textContent=m==='bio'?'Not now':'Cancel'}
+function showLock(mode,opts={}){Object.assign(LK,{mode,buf:'',first:'',onDone:opts.onDone||null,canSkip:!!opts.canSkip,bioTried:false});
+ lockEl.hidden=false;document.body.classList.add('locked');lockSay('');drawLock();
+ if(mode==='unlock'&&bioOn()&&!opts.noBio)setTimeout(tryBio,250)}
+function hideLock(){lockEl.hidden=true;document.body.classList.remove('locked')}
+function shake(){const d=$('#lockDots');d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake')}
+async function tryBio(){if(LK.bioTried&&LK.mode!=='unlock')return;LK.bioTried=true;const r=await bioUnlock();
+ if(r.ok){afterUnlock()}else if(r.err==='invalidated'){lockSay('Fingerprints changed on this phone. Use your PIN, then turn fingerprint on again.',true);try{NAT.bioDisable()}catch(e){}drawLock()}}
+function afterUnlock(){LS.set('nw-pinfail',null);hideLock();startFeed();renderSec();route()}
+async function lockKey(k){const m=LK.mode;
+ if(k==='bio')return tryBio();
+ if(k==='del'){LK.buf=LK.buf.slice(0,-1);lockSay('');return drawLock()}
+ if(k==='next'){if(LK.buf.length<4)return;LK.first=LK.buf;LK.buf='';LK.mode='set2';lockSay('');return drawLock()}
+ if(!/^\d$/.test(k))return;
+ if(m==='unlock'||m==='verify'){const f=failGet();if(f.until>Date.now()){lockSay(`Too many tries. Wait ${Math.ceil((f.until-Date.now())/1000)} s.`,true);return}}
+ const max=m==='unlock'||m==='verify'?(jparse(LS.get('nw-vault'))||{len:4}).len:m==='set2'?LK.first.length:8;
+ if(LK.buf.length>=max)return;LK.buf+=k;drawLock();
+ if(LK.buf.length<max||m==='set1')return;
+ if(m==='unlock'||m==='verify'){lockSay('Checking…');const ok2=await checkPin(LK.buf);
+  if(ok2){if(m==='unlock')afterUnlock();else{LS.set('nw-pinfail',null);const d=LK.onDone;hideLock();d&&d(true)}}
+  else{const f=failAdd();LK.buf='';shake();drawLock();lockSay(f.until>Date.now()?`Wrong PIN. Wait ${Math.ceil((f.until-Date.now())/1000)} s before trying again.`:`Wrong PIN.${f.n>=3?' '+(5-f.n)+' more before a short wait.':''}`,true)}}
+ else if(m==='set2'){if(LK.buf!==LK.first){LK.mode='set1';LK.buf='';LK.first='';shake();drawLock();lockSay('The PINs didn’t match. Choose a PIN again.',true);return}
+  lockSay('Saving…');await setPin(LK.buf);LS.set('nw-pinasked','1');
+  if(bioAvail()&&!bioOn()){LK.mode='bio';lockSay('');drawLock()}else{const d=LK.onDone;hideLock();renderSec();d&&d(true)}}}
+$('#pad').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b)lockKey(b.dataset.k)});
+document.addEventListener('keydown',e=>{if(lockEl.hidden||!['unlock','verify','set1','set2'].includes(LK.mode))return;
+ if(/^\d$/.test(e.key)){e.preventDefault();lockKey(e.key)}else if(e.key==='Backspace'){e.preventDefault();lockKey('del')}else if(e.key==='Enter'&&LK.mode==='set1'){e.preventDefault();lockKey('next')}});
+$('#lockAlt').onclick=()=>{const m=LK.mode;if(m==='unlock'){LK.mode='reset';lockSay('');drawLock()}
+ else{LS.set('nw-pinasked','1');const d=LK.onDone;hideLock();d&&d(false)}};
+$('#lockYes').onclick=async()=>{if(LK.mode==='reset'){wipeAll();hideLock();MODE='none';putData({});$('#refresh').hidden=true;$('#feedKey').value='';render();renderSec();location.hash='#setup';return}
+ if(LK.mode==='bio'){lockSay('Touch the fingerprint sensor…');const r=await bioCall('bioEnable',b64(SEC.dk));
+  if(r.ok){const d=LK.onDone;hideLock();renderSec();d&&d(true)}else lockSay(r.err==='cancel'?'Fingerprint not turned on.':'Couldn’t turn on fingerprint: '+(r.err||'error'),true)}};
+$('#lockNo').onclick=()=>{if(LK.mode==='reset'){LK.mode='unlock';lockSay('');drawLock();return}const d=LK.onDone;hideLock();renderSec();d&&d(true)};
+// lock again after a minute in the background
+{let hiddenAt=0;document.addEventListener('visibilitychange',()=>{if(!pinOn())return;if(document.hidden){hiddenAt=Date.now();return}
+ if(SEC.data&&hiddenAt&&Date.now()-hiddenAt>60e3){SEC.dk=null;SEC.data=null;if(!bm.hidden)closeBuy();putData({});render();showLock('unlock')}})}
+/* security settings on the Data source page */
+function renderSec(){const c=$('#secCard');if(!c)return;const show=BUILD==='pages'&&!!cfgGet();c.hidden=!show;if(!show)return;
+ const on=pinOn();$('#secTxt').textContent=on?'The app asks for your PIN when it opens and after a minute in the background. Your connection and data are stored encrypted.':'No PIN. Anyone who opens the app on this phone can see your numbers.';
+ $('#pinSet').textContent=on?'Change PIN':'Set a PIN';$('#pinOffBtn').hidden=!on;
+ const ba=bioAvail();$('#bioRow').hidden=!(on&&ba);$('#bioChk').checked=bioOn()}
+$('#pinSet').onclick=()=>{const go=()=>showLock('set1',{canSkip:true,onDone:()=>{renderSec();$('#secMsg').textContent=pinOn()?'PIN saved.':''}});
+ if(pinOn())showLock('verify',{onDone:ok=>{if(ok)go()}});else go()};
+$('#pinOffBtn').onclick=()=>showLock('verify',{onDone:ok=>{if(!ok)return;pinOff();renderSec();$('#secMsg').textContent='PIN turned off.'}});
+$('#bioChk').onchange=async e=>{const box=e.target;if(box.checked){box.checked=false;$('#secMsg').textContent='Touch the fingerprint sensor…';const r=await bioCall('bioEnable',b64(SEC.dk));
+  box.checked=!!r.ok;$('#secMsg').textContent=r.ok?'Fingerprint turned on.':(r.err==='cancel'?'':'Couldn’t turn on fingerprint: '+(r.err||'error'))}
+ else{try{NAT.bioDisable()}catch(x){}$('#secMsg').textContent='Fingerprint turned off.'}};
+
 /* ---------- Buy more of a fund (writes to the sheet through the private script) ---------- */
 async function postFeed(body){const c=cfgGet();if(!c)throw new Error('not connected');
  const r=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,key:c.key}),redirect:'follow'});
@@ -823,7 +962,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!bm.hidden)closeBuy
 {const tb=$('#holdTbl tbody');const go=e=>{const tr=e.target.closest('tr.tap');if(tr)openBuy(tr.dataset.t,tr)};
  tb.addEventListener('click',go);tb.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go(e)}})}
 {const sb=$('#statsBox');sb.open=!!st.statsOpen;sb.addEventListener('toggle',()=>{st.statsOpen=sb.open;save()})}
-if(BUILD==='pages'){MODE='none';if(cfgGet())startFeed()}
+if(BUILD==='pages'){MODE='none';if(pinOn())showLock('unlock');else if(cfgGet()){startFeed();if(!LS.get('nw-pinasked'))setTimeout(()=>{if(!pinOn()&&cfgGet())showLock('set1',{canSkip:true,onDone:()=>renderSec()})},600)}}
+renderSec();
 render();
 const PAGES=[['overview','Overview','Net worth and what it\u2019s made of','--c1'],['investments','Investments','Return vs money paid in','--c5'],['holdings','Holdings','Every fund, gain and fee','--c2'],['allocation','Allocation','Targets, rebalancing, exposure','--c3'],['history','History','Paid in vs value over time','--c4'],['fire','FIRE','Road to financial independence','--ink']];
 const drawer=$('#drawer'),scrim=$('#scrim'),mb=$('#menuBtn');
@@ -839,7 +979,7 @@ const route=()=>{document.documentElement.classList.remove('noanim');shownAt=Dat
  document.title=p[1]+' · Net Worth';requestAnimationFrame(()=>playBars(document.getElementById(p[0])));openM(false);window.scrollTo(0,0)};
 window.addEventListener('hashchange',route);window.addEventListener('load',()=>setTimeout(()=>window.scrollTo(0,0),0));drawer.addEventListener('click',e=>{if(e.target.closest('a'))setTimeout(()=>openM(false),0)});
 route();
-if(BUILD==='pages'){if(!cfgGet()){location.hash='#setup';$('#refresh').hidden=true}}
+if(BUILD==='pages'){if(!cfgGet()&&!pinOn()){location.hash='#setup';$('#refresh').hidden=true}}
 else (async()=>{for(let i=0;i<30&&!window.claude?.use;i++)await new Promise(r=>setTimeout(r,100));
  try{mcp=await window.claude?.use?.('mcp')}catch(e){mcp=null}
  if(!mcp){if(cfgGet())startFeed();else $('#refresh').hidden=true;renderStatus();return}

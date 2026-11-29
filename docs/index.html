@@ -375,6 +375,32 @@ function M(){
  {const mk=new Set(m.port.map(p=>p.key)),lastK=m.port.length?m.port[m.port.length-1].key:Infinity,firstK=m.port.length?m.port[0].key:Infinity;
   const q=m.hps.filter(p=>p.val>=0&&!mk.has(p.key)&&p.key<firstK&&p.key<=lastK).map(p=>({key:p.key,y:p.y,mo:p.mo,T:p.val,S:NaN,B:NaN,paid:p.inv,q:true}));
   m.portAll=[...q,...m.port].sort((a,b)=>a.key-b.key);m.portQ=q.length}
+ // ---- historical tabs (Historical_*): value and money paid in per date, read by column names ----
+ const histTab=rows=>{const h=(rows?.[0]||[]).map(c=>String(c).trim());if(!h.length)return [];
+  const pick=re=>{const all=h.map((n,i)=>[n,i]).filter(([n])=>re.test(n)),parts=all.filter(([n])=>!/^total\b/i.test(n));return (parts.length?parts:all).map(([,i])=>i)};
+  let vc=pick(/value$/i);if(!vc.length){const t=h.findIndex(n=>/^total$/i.test(n));if(t>=0)vc=[t]}
+  const ic=pick(/(tot(al)? invested|innskudd total)$/i);if(!vc.length)return [];
+  return rows.slice(1).map(r=>{const d=ym(r[0]);if(!d)return null;const vals=vc.map(i=>num(r[i])),invs=ic.map(i=>num(r[i]));if(vals.some(v=>!ok(v)))return null;
+   return {...d,key:d.y*100+d.mo,mi:d.y*12+d.mo-1,val:vals.reduce((a,b)=>a+b,0),inv:invs.length&&invs.every(ok)?invs.reduce((a,b)=>a+b,0):NaN}}).filter(Boolean).sort((a,b)=>a.key-b.key)};
+ {const tabs={};for(const k of Object.keys(raw))if(k.startsWith('H:'))tabs[k.slice(2)]=raw[k];
+  if(!tabs.Historical_Private_Stocks&&raw.hps)tabs.Historical_Private_Stocks=raw.hps;
+  if(!tabs.Historical_Innskuddspensjon&&raw.pension)tabs.Historical_Innskuddspensjon=raw.pension;
+  m.histSrc=Object.entries(tabs).map(([name,rows])=>({name,priv:/private/i.test(name),pts:histTab(rows)})).filter(x=>x.pts.length).sort((a,b)=>(b.priv-a.priv)||a.name.localeCompare(b.name))}
+ // ---- Incl. pension: year-ends from the historical tabs added up, then the monthly Total row ----
+ {const lastK=m.portInc.length?m.portInc[m.portInc.length-1].key:(m.port.length?m.port[m.port.length-1].key:0),ly=Math.floor(lastK/100),lmo=lastK%100;
+  // a row dated after the latest month (e.g. 31/12/2026 in November) holds today's figures
+  const S=m.histSrc.map(x=>({...x,pts:x.pts.map(p=>lastK&&p.key>lastK?{...p,key:lastK,y:ly,mo:lmo,mi:ly*12+lmo-1}:p)}));
+  const at=(x,k)=>{if(!x.pts.length||k<x.pts[0].key)return {val:0,inv:0};const p=x.pts.find(q=>q.key===k);return p?p:null};
+  const invAt=(x,mi)=>{const P=x.pts.filter(p=>ok(p.inv));if(!P.length||mi<P[0].mi)return 0;if(mi>=P[P.length-1].mi)return P[P.length-1].inv;
+   for(let i=0;i<P.length-1;i++)if(mi>=P[i].mi&&mi<P[i+1].mi)return P[i].inv+(P[i+1].inv-P[i].inv)*(mi-P[i].mi)/(P[i+1].mi-P[i].mi);return 0};
+  const hist=[];
+  for(const k of [...new Set(S.flatMap(x=>x.pts.map(p=>p.key)))].filter(k=>!lastK||k<lastK).sort((a,b)=>a-b)){
+   let T=0,paid=0,P=0,full=true;for(const x of S){const v=at(x,k);if(!v){full=false;break}T+=v.val;paid+=ok(v.inv)?v.inv:0;if(x.priv)P+=v.val}
+   if(full)hist.push({key:k,y:Math.floor(k/100),mo:k%100,T,paid,P,S:NaN,B:NaN,q:true})}
+  // the history tabs win at every year end they share; the year tabs fill the months after the last one
+  const lastH=hist.length?hist[hist.length-1].key:0;
+  const mon=m.portInc.filter(p=>ok(p.T)&&p.key>lastH).map(p=>({...p,paid:S.length?S.reduce((a,x)=>a+invAt(x,p.y*12+p.mo-1),0):NaN}));
+  m.incAll=[...hist,...mon];m.incHist=hist.length;m.incTabs=S.map(x=>x.name);m.incMonFrom=mon.length?mon[0]:null}
  m.profit=rowsOf('profit').slice(1).filter(r=>t0(r)&&ok(num(r[3]))).map(r=>({d:t0(r),profit:num(r[1]),inv:num(r[2]),val:num(r[3])}));
  m.pension=rowsOf('pension').slice(1).filter(r=>t0(r)&&ok(num(r[11]))).map(r=>({d:t0(r),val:num(r[11]),inv:num(r[13]),profit:num(r[15])}));
  // FIRE (NOK block is the second occurrence)
@@ -488,28 +514,26 @@ function paidAt(p){const P=m.paid.slice();if(!P.length||!p)return NaN;const last
  const mi=p.y*12+p.mo-1;if(mi<P[0].mi)return NaN;if(mi>=P[P.length-1].mi)return P[P.length-1].inv;
  for(let i=0;i<P.length-1;i++)if(mi>=P[i].mi&&mi<P[i+1].mi)return P[i].inv+(P[i+1].inv-P[i].inv)*(mi-P[i].mi)/(P[i+1].mi-P[i].mi);return NaN}
 function renderPortInc(){
- const rg=st.prange,H=m.portInc.filter(p=>ok(p.T)),{sl,trunc}=cut(H,rg),first=sl[0],last=sl[sl.length-1];
- if(!first){$('#pValue').textContent='–';$('#pChg').textContent='';$('#pKpis').innerHTML='<p class="muted">No monthly data for the Total row</p>';$('#pParts').innerHTML='';$('#pLegend').innerHTML='';lineChart('pFig',{labels:[],series:[],fmt:money,tick:shortN});return}
- const now=last.T,start=first.T,chg=now-start,pc=chg/start*100;
+ const rg=st.prange,H=m.incAll.filter(p=>ok(p.T)),{sl,trunc}=cut(H,rg),first=sl[0],last=sl[sl.length-1];
+ if(!first){$('#pValue').textContent='–';$('#pChg').textContent='';$('#pKpis').innerHTML='<p class="muted">No data</p>';$('#pParts').innerHTML='';$('#pLegend').innerHTML='';return}
+ const now=last.T,start=first.T,chg=now-start,pc=start?chg/start*100:NaN,dep=last.paid-first.paid,mkt=chg-dep,ret=mkt/(start+Math.max(0,dep))*100;
  const phrase=rg==='MAX'||trunc?'since '+lab(first):RANGES[rg];
- 
  $('#pValue').textContent=money(now);
- $('#pChg').innerHTML=`<span class="${cls(chg)}">${esc(money(chg,'NOK',true))} (${esc(pct(pc))})</span> <span class="muted">value change ${esc(phrase)}</span>`;
- const d=sl.slice(1).map((p,i)=>({p,v:p.T-sl[i].T}));
- const best=d.reduce((a,x)=>!a||x.v>a.v?x:a,null),worst=d.reduce((a,x)=>!a||x.v<a.v?x:a,null);
- $('#pKpis').innerHTML=[[short(start),'Start · '+slab(first),''],[pct(pc),'Value change %',cls(pc)],
-  [best?money(best.v,'NOK',true):'–','Best month'+(best?' · '+slab(best.p):''),cls(best?.v)],[worst?money(worst.v,'NOK',true):'–','Worst month'+(worst?' · '+slab(worst.p):''),cls(worst?.v)]]
+ $('#pChg').innerHTML=`<span class="${cls(chg)}">${esc(money(chg,'NOK',true))}${dep>start||!ok(pc)?'':' ('+esc(pct(pc))+')'}</span> <span class="muted">value change ${esc(phrase)}</span>`;
+ $('#pKpis').innerHTML=[[short(start),'Start · '+slab(first),''],[ok(dep)?money(dep,'NOK',true):'–','You paid in',''],[ok(mkt)?money(mkt,'NOK',true):'–','Market return',cls(mkt)],
+  [ok(ret)?pct(ret):'–','Return on money invested',cls(ret)]]
   .map(([v,l,k])=>`<div class="kpi" style="margin-top:22px"><div class="v ${k}" style="font-size:20px">${esc(v)}</div><div class="l">${esc(l)}</div></div>`).join('');
- const pen=sl.map(p=>ok(p.P)?p.T-p.P:NaN),hasPen=pen.some(ok);
- $('#pLegend').innerHTML=`<span><i style="--c:var(--c1)"></i>Total</span>${hasPen?'<span><i class="d" style="--c:var(--c3)"></i>Pension part</span>':''}<span class="muted">${esc(RLBL[rg])} (${esc(lab(first))} – ${esc(lab(last))})</span>`;
+ const paid=sl.map(p=>p.paid),hasPaid=paid.some(ok);
+ $('#pLegend').innerHTML=`<span><i style="--c:var(--c1)"></i>Value</span>${hasPaid?'<span><i class="d" style="--c:var(--ink2)"></i>Paid in</span>':''}<span class="muted">${esc(RLBL[rg])} (${esc(lab(first))} – ${esc(lab(last))})</span>`;
  lineChart('pFig',{zero:['3Y','5Y','MAX'].includes(rg),labels:sl.map(slab),xs:sl.map(p=>p.y*12+p.mo-1),
-  series:[{name:'Total',color:'--c1',values:sl.map(x=>x.T),area:true},...(hasPen?[{name:'Pension part',color:'--c3',values:pen,dash:true,w:2}]:[])],fmt:v=>money(v),tick:v=>shortN(v),
-  extra:i=>i>0?`<div>vs month before: <b>${esc(money(sl[i].T-sl[i-1].T,'NOK',true))}</b></div>`:''});
- const row=(n,v,s0,c,ind)=>{const dd=v-s0;return `<tr><td${ind?' style="padding-left:24px"':''}>${c?`<span class="dot" style="background:${c}"></span>`:''}${n}</td><td>${esc(money(v))}</td><td>${esc(money(s0))}</td><td class="${cls(dd)}">${esc(ok(dd)?money(dd,'NOK',true):'–')}</td><td class="${cls(dd)}">${esc(ok(dd)&&s0?pct(dd/s0*100):'–')}</td><td>${esc(pct(v/now*100,1,false))}</td></tr>`};
+  series:[{name:'Value',color:'--c1',values:sl.map(x=>x.T),area:true},...(hasPaid?[{name:'Paid in',color:'--ink2',values:paid,dash:true,w:2}]:[])],fmt:v=>money(v),tick:v=>shortN(v),
+  extra:i=>ok(paid[i])?`<div>Gain over paid in: <b>${esc(money(sl[i].T-paid[i],'NOK',true))}</b></div>`:''});
+ const row=(n,v,s0,c,ind)=>{const ds=ok(s0),dd=v-s0;return `<tr><td${ind?' style="padding-left:24px"':''}>${c?`<span class="dot" style="background:${c}"></span>`:''}${n}</td><td>${esc(money(v))}</td><td>${ds?esc(money(s0)):'–'}</td><td class="${ds?cls(dd):''}">${ds?esc(money(dd,'NOK',true)):'–'}</td><td class="${ds?cls(dd):''}">${ds&&s0&&Math.abs(dd/s0)<=5?esc(pct(dd/s0*100)):'–'}</td><td>${esc(pct(v/now*100,1,false))}</td></tr>`};
  $('#pParts').innerHTML=`<table style="margin-top:14px"><thead><tr><th>Part</th><th>Now</th><th>Start</th><th>Change</th><th>%</th><th>Share</th></tr></thead><tbody>
   ${row('Stocks',last.S,first.S,'var(--c1)')}${row('Bonds',last.B,first.B,'var(--c2)')}
-  ${ok(last.P)?'<tr><td colspan="6" class="small muted" style="padding-top:16px">By account</td></tr>'+row('Own accounts',last.P,first.P,'',true)+row('Pension funds',last.T-last.P,first.T-first.P,'',true):''}</tbody></table>`;
- $('#pNote').textContent=(trunc?`Monthly totals start in ${lab(H[0])}, so ${rg} shows everything there is. `:'')+'From the Total Stocks, Total Bonds and Total rows of Current_Year and your year tabs. Money paid in isn\u2019t tracked for all pension funds (Storebrand has no history), so this view shows value change only, which includes your contributions. Use “Own accounts” for market return.';
+  ${ok(last.P)?'<tr><td colspan="6" class="small muted" style="padding-top:16px">By account</td></tr>'+row('Own accounts',last.P,first.P,'',true)+row('Pensions',last.T-last.P,ok(first.P)?first.T-first.P:NaN,'',true):''}</tbody></table>`;
+ const fm=m.incMonFrom;
+ $('#pNote').textContent=(trunc?`History starts in ${lab(H[0])}, so ${rg} shows everything there is. `:'')+(m.incHist&&fm?`Up to ${lab(m.incAll[m.incHist-1])}: values from ${m.incTabs.join(', ')}, added together. From ${lab(fm)}: monthly totals from your year tabs. `:'')+'Paid in is recorded quarterly or yearly and estimated in between, so market return for ranges starting between those dates is approximate.'+(ok(first.S)?'':' Stocks and bonds are only split from '+(fm?lab(fm):'the monthly data')+' on.');
 }
 const PVIEW={'Own accounts':'own','Incl. pension':'inc'};
 function renderPort(){
@@ -517,7 +541,7 @@ function renderPort(){
  if(st.pview!=='inc')st.pview='own';
  seg($('#pViewSeg'),Object.keys(PVIEW),Object.keys(PVIEW).find(k=>PVIEW[k]===st.pview),k=>{st.pview=PVIEW[k];save();renderPort()});
  seg($('#pRangeSeg'),Object.keys(RANGES),st.prange,r=>{st.prange=r;save();document.documentElement.classList.remove('noanim');renderPort()});
- $('#pSub').textContent=st.pview==='inc'?'Every fund and ETF you hold, pension funds included (Total row in your sheet)':'Stocks and bonds in your own accounts, excluding pensions';
+ $('#pSub').textContent=st.pview==='inc'?'Your own accounts and both pensions together':'Stocks and bonds in your own accounts, excluding pensions';
  if(st.pview==='inc')return renderPortInc();
  const rg=st.prange,H=m.portAll.filter(p=>ok(p.T)),{sl,trunc}=cut(H,rg),first=sl[0],last=sl[sl.length-1];
  const tot=m.priv.find(x=>/^total/i.test(x.name))||{};
@@ -834,6 +858,7 @@ else (async()=>{for(let i=0;i<30&&!window.claude?.use;i++)await new Promise(r=>s
    for(const k of Object.keys(raw))if(k.startsWith('Y:')&&!keys.has(k)){delete raw[k];want.delete(k);live.delete(k)} // tab deleted or renamed
    for(const name of yrs){const k='Y:'+name.trim();if(!want.has(k))watch(k,qn(name))}
    if(all.includes('Previous_Year')&&!want.has('P:Previous_Year'))watch('P:Previous_Year',qn('Previous_Year'));
+   for(const n of all.filter(x=>/^Historical_/.test(String(x))))if(!want.has('H:'+n))watch('H:'+n,"'"+String(n).replace(/'/g,"''")+"'!A1:Z200");
    later()}
   catch(e){console.warn('tab list',e);if(![...want.keys()].some(k=>k.startsWith('Y:')))watch('Y:2025',qn('2025'))}};
  await discover();

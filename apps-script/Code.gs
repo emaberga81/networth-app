@@ -68,7 +68,7 @@ function doGet(e) {
  * ------------------------------------------------------------------ *
  * What a buy changes, exactly like doing it by hand:
  *   - Current_Year, share row of the fund, this month's cell:
- *       IFERROR((145), N81)  ->  IFERROR((145+3), N81)
+ *       IFERROR((145), N81)  ->  IFERROR((148), N81)   (the new total)
  *   - the later months of that row get the same new count, so it
  *     doesn't drop back when the next month starts
  *   - Homeassistant, GAV column: new average cost
@@ -105,7 +105,10 @@ function buy_(req) {
   const curF = curCell.getFormula();
   const expr = shareExpr_(curF, curCell.getA1Notation());
   if (expr === null) throw new Error('the share cell ' + curCell.getA1Notation() + ' is not in the usual IFERROR((…), ' + curCell.getA1Notation() + ') form – update it in the sheet');
-  const newExpr = expr + '+' + num_(units);
+  const oldShares = Number(curCell.getValue());
+  if (!isFinite(oldShares)) throw new Error('can\u2019t read the current units in ' + curCell.getA1Notation());
+  const newShares = Math.round((oldShares + units) * 1e6) / 1e6;
+  const newExpr = num_(newShares);           // write the new total, not old+units
   changes.push({ sheet: 'Current_Year', a1: curCell.getA1Notation(), before: curF, after: setShareExpr_(curF, curCell.getA1Notation(), newExpr), note: 'this month' });
   // later months in the same row
   for (let c = p.col + 1; c <= p.lastMonthCol; c++) {
@@ -115,8 +118,6 @@ function buy_(req) {
     if (after !== f) changes.push({ sheet: 'Current_Year', a1: cell.getA1Notation(), before: f, after: after, note: 'later month' });
   }
   // average cost
-  const oldShares = Number(curCell.getValue());
-  const newShares = oldShares + units;
   const newGav = Math.round(((oldShares * p.gav) + cost) / newShares * 1000) / 1000;
   changes.push({ sheet: 'Homeassistant', a1: p.gavCell.getA1Notation(), before: p.gav, after: newGav, note: 'average cost (GAV)' });
 

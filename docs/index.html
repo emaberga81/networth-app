@@ -61,7 +61,7 @@ button{font:inherit;color:inherit}
 section[hidden]{display:none}
 .st{display:flex;align-items:center;gap:14px;margin-bottom:22px}
 .st i{flex:none;width:28px;height:28px;border-radius:50%;border:7px solid var(--l);background:var(--bg)}
-.st p{margin:4px 0 0;color:var(--ink2);max-width:70ch}
+.st p{margin:4px 0 0;color:var(--ink2);max-width:70ch}.st p.up{color:var(--up)}.st p.down{color:var(--down)}
 .seg{display:inline-flex;border:1px solid var(--rule);border-radius:22px;padding:3px;gap:2px;flex-wrap:wrap}
 .seg button{min-height:38px;padding:0 14px;border:0;border-radius:19px;background:none;cursor:pointer;font-weight:600;font-size:14px;color:var(--ink2)}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -215,7 +215,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 </section>
 
 <section id="holdings" class="band"><div class="wrap">
- <div class="st" style="--l:var(--c2)"><i></i><div><h2 id="holdTitle">Holdings</h2><p id="holdSub"></p></div></div>
+ <div class="st" style="--l:var(--c2);align-items:flex-start"><i style="margin-top:8px"></i><div><h2 id="holdTitle" style="white-space:nowrap">Holdings</h2><p id="holdGain" style="font-weight:600;font-size:17px;margin-top:8px"></p><p id="holdSub" class="small"></p></div></div>
  <div class="tools"><div class="seg" role="group" aria-label="Filter holdings" id="grpSeg"></div><input type="search" id="q" placeholder="Search fund or ticker" aria-label="Search holdings"><span class="small muted" id="buyHint" hidden>Tap a fund to buy or sell</span></div>
  <div class="scroll hscroll" id="holdScroll"><table id="holdTbl"><thead><tr>
   <th data-k="name">Fund</th><th data-k="shares">Units</th><th data-k="price">Price</th><th data-k="value" aria-sort="descending">Value</th><th data-k="gav">Avg cost</th><th data-k="gainKr">Gain</th><th data-k="gainPct">Gain %</th><th data-k="todayPct">Today</th><th data-k="alloc">Weight</th><th data-k="ter">TER</th><th data-k="trend">This year</th>
@@ -550,9 +550,9 @@ function renderHoldings(){
  let rows=m.hold.filter(h=>(st.grp==='All'||h.grp===st.grp)&&(!q||(h.name+' '+h.ticker).toLowerCase().includes(q)));
  rows.sort((a,b)=>{const k=st.sort,x=a[k],y=b[k];if(typeof x==='string')return st.dir*x.localeCompare(y);return st.dir*((ok(x)?x:-Infinity)-(ok(y)?y:-Infinity))});
  const tv=m.hold.reduce((s,h)=>s+h.value,0),tg=m.hold.reduce((s,h)=>s+(ok(h.gainKr)?h.gainKr:0),0);
- const best=m.hold.slice().sort((a,b)=>b.gainKr-a.gainKr)[0];
- $('#holdTitle').textContent=`${m.hold.length} funds worth ${short(tv)}, ${money(tg,'NOK',true)} above cost`;
- $('#holdSub').textContent=best?`${best.name} has earned the most: ${money(best.gainKr,'NOK',true)} (${pct(best.gainPct)}).`:'';
+ $('#holdTitle').textContent=money(tv);
+ {const g=$('#holdGain');g.textContent=`${money(tg,'NOK',true)} ${tg>=0?'above':'below'} cost`;g.className=cls(tg)}
+ $('#holdSub').textContent=`${m.hold.length} ${m.hold.length===1?'fund':'funds'}`;
  $('#holdTbl tbody').innerHTML=rows.map(h=>`<tr${MODE==='feed'?` class="tap" tabindex="0" data-t="${esc(h.ticker)}" aria-label="Buy or sell ${esc(h.name)}"`:''}><td><div class="fund">${badge(h.prov)}<div><span class="nm" title="${esc(h.name)}">${esc(h.name)}</span><br><span class="tk">${esc(h.ticker)} · ${esc(h.prov)} · <span class="dot" style="background:${GC[h.grp]}"></span>${esc(h.grp)}</span></div></div></td>
   <td>${esc(NB(h.shares,0,3))}</td><td>${esc(NB(h.price,2,2))}</td><td><b>${esc(money(h.value))}</b></td>
   <td>${esc(ok(h.gav)?NB(h.gav,2,2):'–')}</td><td class="${cls(h.gainKr)}">${esc(money(h.gainKr,'NOK',true))}</td><td class="${cls(h.gainPct)}">${esc(pct(h.gainPct))}</td>

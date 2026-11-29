@@ -1,0 +1,50 @@
+plugins {
+    id 'com.android.application'
+}
+
+// The app is a thin shell: it opens the dashboard hosted on GitHub Pages,
+// so design changes reach the phone without a new APK.
+def appUrl = (project.findProperty('appUrl') ?: 'https://example.github.io/networth-app/').toString()
+def vCode = (project.findProperty('versionCode') ?: '1').toString().toInteger()
+def ksFile = System.getenv('SIGNING_KEYSTORE_FILE')
+
+android {
+    namespace 'app.networth.dashboard'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'app.networth.dashboard'
+        minSdk 26
+        targetSdk 34
+        versionCode vCode
+        versionName "1.0.${vCode}"
+        buildConfigField 'String', 'APP_URL', "\"${appUrl}\""
+    }
+
+    buildFeatures { buildConfig true }
+
+    signingConfigs {
+        release {
+            if (ksFile) {
+                storeFile file(ksFile)
+                storePassword System.getenv('SIGNING_STORE_PASSWORD')
+                keyAlias System.getenv('SIGNING_KEY_ALIAS')
+                keyPassword System.getenv('SIGNING_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // With the signing secrets set, every build is signed with the same key,
+            // so a new APK installs as an update. Without them, a debug key is used.
+            signingConfig ksFile ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

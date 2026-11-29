@@ -75,7 +75,7 @@ section[hidden]{display:none}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,3vw,44px)}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,40px)}
 .card{background:var(--panel);border-radius:14px;padding:clamp(16px,2vw,24px)}
-.br{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 5.6em;gap:10px;align-items:center;padding:6px 0;font-size:15px}
+.br{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 7.4em;gap:10px;align-items:center;padding:6px 0;font-size:15px}
 .br .bt{height:12px;background:var(--grid);border-radius:6px;position:relative;overflow:visible}
 .br .bt i{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
 .br .bt u{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1.5px;background:var(--ink);border-radius:2px}
@@ -122,7 +122,7 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 14px;bo
 footer{padding:28px max(5vw,16px);color:var(--ink2);font-size:13px;border-top:1px solid var(--rule)}
 details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
 @media(max-width:900px){.pf{grid-template-columns:minmax(0,1fr)}.hero{grid-template-areas:'a' 'c' 's';row-gap:16px}.hero,.grid2{grid-template-columns:minmax(0,1fr)}.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){#rangeKpis{margin-top:0!important;column-gap:12px}#rangeKpis .v{font-size:17px!important}#rangeSeg,#pRangeSeg{flex-wrap:nowrap}#rangeSeg button,#pRangeSeg button{padding:0 9px}.grid3{grid-template-columns:minmax(0,1fr)}.fig{min-height:260px}table{font-size:13px}.status span{display:none}.br{grid-template-columns:minmax(0,7em) minmax(0,1fr) 5.2em;font-size:14px}}
+@media(max-width:600px){#rangeKpis{margin-top:0!important;column-gap:12px}#rangeKpis .v{font-size:17px!important}#rangeSeg,#pRangeSeg{flex-wrap:nowrap}#rangeSeg button,#pRangeSeg button{padding:0 9px}.grid3{grid-template-columns:minmax(0,1fr)}.fig{min-height:260px}table{font-size:13px}.status span{display:none}.br{grid-template-columns:minmax(0,6.5em) minmax(0,1fr) 6.8em;font-size:14px}}
 </style>
 </head>
 <body>
@@ -270,10 +270,13 @@ const ok=n=>Number.isFinite(n);
 const t0=r=>String(r?.[0]??'').trim();
 const rowsOf=k=>raw[k]||[];
 const find=(rows,label,nth=0)=>{let c=0;for(const r of rows)if(t0(r)===label){if(c===nth)return r;c++}return null};
-const CUR={NOK:{p:'',s:' kr'},EUR:{p:'€',s:''},USD:{p:'$',s:''}};
-const money=(n,c='NOK',sign=false)=>{if(!ok(n))return '–';const a=Math.abs(Math.round(n)).toLocaleString('en-US');const sg=n<0?'−':(sign&&n>0?'+':'');return sg+CUR[c].p+a+CUR[c].s};
-const short=(n,c='NOK')=>{if(!ok(n))return '–';const a=Math.abs(n),sg=n<0?'−':'';const v=a>=1e6?(a/1e6).toFixed(a>=1e7?1:2)+'M':a>=1e3?Math.round(a/1e3)+'k':Math.round(a)+'';return sg+CUR[c].p+v+CUR[c].s};
-const pct=(n,d=1,sign=true)=>ok(n)?((n>0&&sign)?'+':n<0?'−':'')+Math.abs(n).toFixed(d)+'%':'–';
+// Norwegian number format: 9 869 933 kr · 1 117,94 · 4,8 % (non-breaking spaces so values never wrap)
+const SP='\u00a0',NB=(x,min=0,max=min)=>x.toLocaleString('nb-NO',{minimumFractionDigits:min,maximumFractionDigits:max});
+const CUR={NOK:{p:'',s:SP+'kr'},EUR:{p:'',s:SP+'€'},USD:{p:'',s:SP+'$'}};
+const money=(n,c='NOK',sign=false)=>{if(!ok(n))return '–';const a=NB(Math.abs(Math.round(n)));const sg=n<0?'−':(sign&&n>0?'+':'');return sg+CUR[c].p+a+CUR[c].s};
+const short=(n,c='NOK')=>{if(!ok(n))return '–';const a=Math.abs(n),sg=n<0?'−':'';return sg+shortN(a)+CUR[c].s};
+const shortN=n=>{if(!ok(n))return '–';const a=Math.abs(n),sg=n<0?'−':'';return sg+(a>=1e9?NB(a/1e9,2,2)+SP+'mrd.':a>=1e6?NB(a/1e6,a>=1e7?1:2,a>=1e7?1:2)+SP+'mill.':a>=1e3?NB(Math.round(a/1e3))+'k':NB(Math.round(a)))};
+const pct=(n,d=1,sign=true)=>ok(n)?((n>0&&sign)?'+':n<0?'−':'')+NB(Math.abs(n),d,d)+SP+'%':'–';
 const cls=n=>ok(n)?(n>0?'up':n<0?'down':''):'';
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
@@ -425,7 +428,7 @@ function renderHero(){
  const {sl,trunc}=cut(H,rg),first=sl[0],last=sl[sl.length-1];
  const now=ok(n.v)?n.v:last?.[c],start=first?.[c],chg=now-start,pc=start?chg/start*100:NaN;
  const phrase=rg==='MAX'||trunc?(first?'since '+lab(first):''):RANGES[rg];
- $('#heroTitle').textContent=ok(pc)?`Net worth is ${pc>=0?'up':'down'} ${Math.abs(pc).toFixed(1)}% ${phrase}`:'Net worth';
+ $('#heroTitle').textContent=ok(pc)?`Net worth is ${pc>=0?'up':'down'} ${pct(Math.abs(pc),1,false)} ${phrase}`:'Net worth';
  $('#heroValue').textContent=money(now,c);
  $('#heroChg').innerHTML=`<span class="${cls(chg)}">${esc(money(chg,c,true))} ${esc(phrase)}</span>`;
  const d=sl.slice(1).map((p,i)=>({p,v:p[c]-sl[i][c]}));
@@ -437,7 +440,7 @@ function renderHero(){
   .map(([v,l,k])=>`<div class="kpi"><div class="v ${k}" style="font-size:20px">${esc(v)}</div><div class="l">${esc(l)}</div></div>`).join('');
  $('#rangeNote').textContent=trunc&&H.length?`Your sheet has monthly net worth from ${lab(H[0])}, so ${rg} shows everything there is.`:'';
  $('#rangeNote').hidden=!$('#rangeNote').textContent;
- lineChart('nwFig',{labels:sl.map(slab),series:[{name:'Net worth',color:'--c1',values:sl.map(x=>x[c]),area:true}],fmt:v=>money(v,c),tick:v=>short(v,c),
+ lineChart('nwFig',{labels:sl.map(slab),series:[{name:'Net worth',color:'--c1',values:sl.map(x=>x[c]),area:true}],fmt:v=>money(v,c),tick:v=>shortN(v),
   extra:i=>i>0?`<div>vs month before: <b>${esc(money(sl[i][c]-sl[i-1][c],c,true))}</b></div>`:''});
 }
 function renderOverview(){
@@ -451,7 +454,7 @@ function paidAt(p){const P=m.paid.slice();if(!P.length||!p)return NaN;const last
  for(let i=0;i<P.length-1;i++)if(mi>=P[i].mi&&mi<P[i+1].mi)return P[i].inv+(P[i+1].inv-P[i].inv)*(mi-P[i].mi)/(P[i+1].mi-P[i].mi);return NaN}
 function renderPortInc(){
  const rg=st.prange,H=m.portInc.filter(p=>ok(p.T)),{sl,trunc}=cut(H,rg),first=sl[0],last=sl[sl.length-1];
- if(!first){$('#pTitle').textContent='Investments incl. pension';$('#pValue').textContent='–';$('#pChg').textContent='';$('#pKpis').innerHTML='<p class="muted">No monthly data for the Total row</p>';$('#pParts').innerHTML='';$('#pLegend').innerHTML='';lineChart('pFig',{labels:[],series:[],fmt:money,tick:short});return}
+ if(!first){$('#pTitle').textContent='Investments incl. pension';$('#pValue').textContent='–';$('#pChg').textContent='';$('#pKpis').innerHTML='<p class="muted">No monthly data for the Total row</p>';$('#pParts').innerHTML='';$('#pLegend').innerHTML='';lineChart('pFig',{labels:[],series:[],fmt:money,tick:shortN});return}
  const now=last.T,start=first.T,chg=now-start,pc=chg/start*100;
  const phrase=rg==='MAX'||trunc?'since '+lab(first):RANGES[rg];
  $('#pTitle').textContent=`Investments incl. pension are ${chg>=0?'up':'down'} ${money(Math.abs(chg))} ${phrase}`;
@@ -465,7 +468,7 @@ function renderPortInc(){
  const pen=sl.map(p=>ok(p.P)?p.T-p.P:NaN),hasPen=pen.some(ok);
  $('#pLegend').innerHTML=`<span><i style="--c:var(--c1)"></i>Total</span>${hasPen?'<span><i class="d" style="--c:var(--c3)"></i>Pension part</span>':''}<span class="muted">${esc(RLBL[rg])} (${esc(lab(first))} – ${esc(lab(last))})</span>`;
  lineChart('pFig',{zero:['3Y','5Y','MAX'].includes(rg),labels:sl.map(slab),xs:sl.map(p=>p.y*12+p.mo-1),
-  series:[{name:'Total',color:'--c1',values:sl.map(x=>x.T),area:true},...(hasPen?[{name:'Pension part',color:'--c3',values:pen,dash:true,w:2}]:[])],fmt:v=>money(v),tick:v=>short(v),
+  series:[{name:'Total',color:'--c1',values:sl.map(x=>x.T),area:true},...(hasPen?[{name:'Pension part',color:'--c3',values:pen,dash:true,w:2}]:[])],fmt:v=>money(v),tick:v=>shortN(v),
   extra:i=>i>0?`<div>vs month before: <b>${esc(money(sl[i].T-sl[i-1].T,'NOK',true))}</b></div>`:''});
  const row=(n,v,s0,c,ind)=>{const dd=v-s0;return `<tr><td${ind?' style="padding-left:24px"':''}>${c?`<span class="dot" style="background:${c}"></span>`:''}${n}</td><td>${esc(money(v))}</td><td>${esc(money(s0))}</td><td class="${cls(dd)}">${esc(ok(dd)?money(dd,'NOK',true):'–')}</td><td class="${cls(dd)}">${esc(ok(dd)&&s0?pct(dd/s0*100):'–')}</td><td>${esc(pct(v/now*100,1,false))}</td></tr>`};
  $('#pParts').innerHTML=`<table style="margin-top:14px"><thead><tr><th>Part</th><th>Now</th><th>Start</th><th>Change</th><th>%</th><th>Share</th></tr></thead><tbody>
@@ -496,7 +499,7 @@ function renderPort(){
  const paid=sl.map(pd),hasPaid=paid.some(ok);
  $('#pLegend').innerHTML=`<span><i style="--c:var(--c1)"></i>Value</span>${hasPaid?'<span><i class="d" style="--c:var(--ink2)"></i>Paid in</span>':''}<span class="muted">${esc(RLBL[rg])} (${esc(lab(first))} – ${esc(lab(last))})</span>`;
  lineChart('pFig',{zero:['3Y','5Y','MAX'].includes(rg),labels:sl.map(slab),xs:sl.map(p=>p.y*12+p.mo-1),series:[{name:'Value',color:'--c1',values:sl.map(x=>x.T),area:true},...(hasPaid?[{name:'Paid in',color:'--ink2',values:paid,dash:true,w:2}]:[])],
-  fmt:v=>money(v),tick:v=>short(v),extra:i=>ok(paid[i])?`<div>Gain over paid in: <b>${esc(money(sl[i].T-paid[i],'NOK',true))}</b></div>`:''});
+  fmt:v=>money(v),tick:v=>shortN(v),extra:i=>ok(paid[i])?`<div>Gain over paid in: <b>${esc(money(sl[i].T-paid[i],'NOK',true))}</b></div>`:''});
  const curS=m.priv.find(x=>/stock/i.test(x.name))?.v,curB=m.priv.find(x=>/bond/i.test(x.name))?.v;
  const parts=[['Stocks',ok(curS)?curS:last.S,first.S,'var(--c1)'],['Bonds',ok(curB)?curB:last.B,first.B,'var(--c2)']];
  $('#pParts').innerHTML=`<table style="margin-top:14px"><thead><tr><th>Part</th><th>Now</th><th>Start</th><th>Change</th><th>%</th><th>Share</th></tr></thead><tbody>${parts.map(([n,v,s0,c])=>{const d=v-s0;if(!ok(s0))return `<tr><td><span class="dot" style="background:${c}"></span>${n}</td><td>${esc(money(v))}</td><td>–</td><td>–</td><td>–</td><td>${esc(pct(v/now*100,1,false))}</td></tr>`;
@@ -516,8 +519,8 @@ function renderHoldings(){
  $('#holdTitle').textContent=`${m.hold.length} funds worth ${short(tv)}, ${money(tg,'NOK',true)} above cost`;
  $('#holdSub').textContent=best?`${best.name} has earned the most: ${money(best.gainKr,'NOK',true)} (${pct(best.gainPct)}).`:'';
  $('#holdTbl tbody').innerHTML=rows.map(h=>`<tr${MODE==='feed'?` class="tap" tabindex="0" data-t="${esc(h.ticker)}" aria-label="Buy or sell ${esc(h.name)}"`:''}><td><div class="fund">${badge(h.prov)}<div><span class="nm" title="${esc(h.name)}">${esc(h.name)}</span><br><span class="tk">${esc(h.ticker)} · ${esc(h.prov)} · <span class="dot" style="background:${GC[h.grp]}"></span>${esc(h.grp)}</span></div></div></td>
-  <td>${esc(h.shares.toLocaleString('en-US',{maximumFractionDigits:3}))}</td><td>${esc(h.price.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}))}</td><td><b>${esc(money(h.value))}</b></td>
-  <td>${esc(ok(h.gav)?h.gav.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'–')}</td><td class="${cls(h.gainKr)}">${esc(money(h.gainKr,'NOK',true))}</td><td class="${cls(h.gainPct)}">${esc(pct(h.gainPct))}</td>
+  <td>${esc(NB(h.shares,0,3))}</td><td>${esc(NB(h.price,2,2))}</td><td><b>${esc(money(h.value))}</b></td>
+  <td>${esc(ok(h.gav)?NB(h.gav,2,2):'–')}</td><td class="${cls(h.gainKr)}">${esc(money(h.gainKr,'NOK',true))}</td><td class="${cls(h.gainPct)}">${esc(pct(h.gainPct))}</td>
   <td class="${cls(h.todayPct)}">${esc(pct(h.todayPct,2))}</td><td>${esc(pct(h.alloc,1,false))}</td><td>${esc(pct(h.ter,2,false))}</td><td style="color:${GC[h.grp]}">${spark(h.trendV)}</td></tr>`).join('')||'<tr><td colspan="11" class="muted">No funds match.</td></tr>';
  const sv=rows.reduce((s,h)=>s+h.value,0),sg=rows.reduce((s,h)=>s+(ok(h.gainKr)?h.gainKr:0),0);
  $('#buyHint').hidden=MODE!=='feed';
@@ -545,7 +548,7 @@ function renderHist(){
  const d=st.hist==='pen'?m.pension:m.profit,last=d[d.length-1];
  $('#histLegend').innerHTML=`<span><i style="--c:var(--c4)"></i>Value</span><span><i class="d" style="--c:var(--ink2)"></i>Paid in</span>`;
  lineChart('histFig',{labels:d.map(x=>x.d),zero:true,series:[{name:'Value',color:'--c4',values:d.map(x=>x.val),area:true},{name:'Paid in',color:'--ink2',values:d.map(x=>x.inv),dash:true,w:2}],
-  fmt:v=>money(v),tick:v=>short(v),extra:i=>`<div>Profit: <b>${esc(money(d[i].profit,'NOK',true))}</b></div>`});
+  fmt:v=>money(v),tick:v=>shortN(v),extra:i=>`<div>Profit: <b>${esc(money(d[i].profit,'NOK',true))}</b></div>`});
  if(last){const r=last.inv?last.profit/last.inv*100:NaN;
   $('#histTitle').textContent=`${money(last.inv)} paid in has grown to ${money(last.val)}`;
   $('#histKpis').innerHTML=[[money(last.val),'Value now'],[money(last.inv),'Paid in'],[money(last.profit,'NOK',true),'Profit',cls(last.profit)],[pct(r),'Return on money paid in',cls(r)],[d[0].d,'Tracked since']]
@@ -554,7 +557,7 @@ function renderHist(){
 }
 function renderFire(){
  const f=m.fire,s=$('#metro svg');
- $('#fireTitle').textContent=ok(f.fi)?`${f.fi.toFixed(1)}% of the way to financial independence`:'FIRE';
+ $('#fireTitle').textContent=ok(f.fi)?`${pct(f.fi,1,false)} of the way to financial independence`:'FIRE';
  $('#fireSub').textContent=ok(f.fu)?`Target: ${money(f.fu)} — ${money(f.spend)} a year at a ${pct(f.wr,0,false)} withdrawal rate.${f.date?' At the current pace you get there in '+f.date+'.':''}`:'';
  const drawM=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;const narrow=W<560,L=16,Rr=16,y=H/2,x=p=>L+p/100*(W-L-Rr),p=Math.min(100,Math.max(0,f.fi||0));
   const ink=css('--ink'),ink2=css('--ink2'),bg=css('--bg'),c1=css('--c1'),grid=css('--grid');
@@ -569,20 +572,20 @@ function renderFire(){
   if(f.date)h+=`<text x="${x(100)}" y="${y-28}" text-anchor="end" font-size="13" font-weight="600" fill="${ink}">${esc('Est. '+f.date)}</text>`;
   s.innerHTML=h};
  charts.metro?.disconnect();charts.metro=new ResizeObserver(drawM);charts.metro.observe(s);drawM();
- $('#fstats').innerHTML=[[ok(f.left)?(f.left/12).toFixed(1)+' years':'–','Left to go',ok(f.left)?f.left+' months':''],[pct(f.curWr,2,false),'Withdrawal rate today','real terms, vs '+pct(f.wr,0,false)+' target'],
-  [ok(f.years)?f.years.toFixed(1):'–','Years of expenses covered',''],[money(f.monthly),'Monthly allowance now','if you stopped today'],[pct(f.fiEur,1,false),'Progress in EUR terms','on the EUR target']]
+ $('#fstats').innerHTML=[[ok(f.left)?NB(f.left/12,1,1)+' years':'–','Left to go',ok(f.left)?f.left+' months':''],[pct(f.curWr,2,false),'Withdrawal rate today','real terms, vs '+pct(f.wr,0,false)+' target'],
+  [ok(f.years)?NB(f.years,1,1):'–','Years of expenses covered',''],[money(f.monthly),'Monthly allowance now','if you stopped today'],[pct(f.fiEur,1,false),'Progress in EUR terms','on the EUR target']]
   .map(([v,l,s2])=>`<div class="kpi"><div class="v">${esc(v)}</div><div class="l">${esc(l)}</div><div class="small muted">${esc(s2)}</div></div>`).join('');
  $('#fireLegend').innerHTML=`<span><i style="--c:var(--ink)"></i>FI progress (NOK)</span><span class="muted">Hover a month to see that month's FIRE date estimate</span>`;
- lineChart('fireFig',{labels:m.months,series:[{name:'FI progress',color:'--ink',values:f.fiSeries}],fmt:v=>pct(v,1,false),tick:v=>Math.round(v)+'%',extra:i=>f.dates[i]&&f.dates[i]!=='NA'?`<div>FIRE est.: <b>${esc(f.dates[i])}</b></div>`:''});
+ lineChart('fireFig',{labels:m.months,series:[{name:'FI progress',color:'--ink',values:f.fiSeries}],fmt:v=>pct(v,1,false),tick:v=>Math.round(v)+SP+'%',extra:i=>f.dates[i]&&f.dates[i]!=='NA'?`<div>FIRE est.: <b>${esc(f.dates[i])}</b></div>`:''});
 }
 function renderStatus(){
- const el=$('#status'),fmtT=t=>t.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});let txt,note,isLive=false;
+ const el=$('#status'),fmtT=t=>t.toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'});let txt,note,isLive=false;
  if(MODE==='connector'){const n=want.size,l=[...live].filter(k=>want.has(k)).length,t=stamp?new Date(stamp):null;isLive=l>0;
   txt=l===n?`Live · ${t?fmtT(t):'now'}`:l?`Loading live data (${l}/${n})`:'Connecting…';
-  note=`Live from your Google Sheet through your Google Sheets connector${t?', last read '+t.toLocaleString():''}.`}
+  note=`Live from your Google Sheet through your Google Sheets connector${t?', last read '+t.toLocaleString('nb-NO'):''}.`}
  else if(MODE==='feed'){const t=feedAt?new Date(feedAt):null;isLive=!feedErr&&!!t;
   txt=feedErr?(t?`Offline · ${fmtT(t)}`:'Not connected'):t?`Live · ${fmtT(t)}`:'Loading…';
-  note=feedErr?`Couldn't reach your sheet (${feedErr}).${t?' Showing data from '+t.toLocaleString()+'.':''}`:`Live from your Google Sheet through your private script${t?', read '+t.toLocaleString():''}.`}
+  note=feedErr?`Couldn't reach your sheet (${feedErr}).${t?' Showing data from '+t.toLocaleString('nb-NO')+'.':''}`:`Live from your Google Sheet through your private script${t?', read '+t.toLocaleString('nb-NO'):''}.`}
  else if(MODE==='none'){txt='Not connected';note='Connect your sheet under Data source in the menu.'}
  else{txt=`Snapshot · ${SNAP_DATE}`;note=`Showing a snapshot of your sheet from ${SNAP_DATE}. Live data loads when you open this page in Claude with the Google Sheets connector connected.`}
  el.classList.toggle('live',isLive);$('#statusTxt').textContent=txt;$('#drawerFoot').textContent=txt;$('#srcNote').textContent=note;
@@ -646,14 +649,14 @@ const pnum=v=>{let t=String(v??'').replace(/[\s  ]|kr|nok|eur|€/gi,'');if(!
  else if(lc>=0){t=(t.match(/,/g).length>1)?t.split(',').join(''):t.replace(',','.')}                     // 1,234,567 or 11441,17
  else if((t.match(/\./g)||[]).length>1)t=t.split('.').join('');                                          // 1.234.567
  if(!/^-?\d*\.?\d+$/.test(t))return NaN;const x=parseFloat(t);return Number.isFinite(x)?x:NaN};
-const f2=(x,d=2)=>ok(x)?x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'–';
-const raw2=x=>ok(x)?(Math.round(x*100)/100).toFixed(2):'';
-const fu=x=>ok(x)?x.toLocaleString('en-US',{maximumFractionDigits:4}):'–';
+const f2=(x,d=2)=>ok(x)?NB(x,d,d):'–';
+const raw2=x=>ok(x)?(Math.round(x*100)/100).toFixed(2).replace('.',','):'';
+const fu=x=>ok(x)?NB(x,0,4):'–';
 let B=null;
 const bm=$('#buyModal'),bs=$('#buyScrim');
 function closeBuy(){bm.hidden=true;bs.classList.remove('on');const t=B&&B.from;B=null;if(t)t.focus()}
 function openBuy(ticker,from){const h=m.hold.find(x=>x.ticker===ticker);if(!h)return;
- const eur=h.cur==='E';B={h,from,side:'buy',step:'form',ccy:eur?'EUR':'NOK',units:'',price:eur&&ok(m.eurnok)?raw2(h.price/m.eurnok):raw2(h.price),rate:ok(m.eurnok)?String(m.eurnok):'',fees:''};
+ const eur=h.cur==='E';B={h,from,side:'buy',step:'form',ccy:eur?'EUR':'NOK',units:'',price:eur&&ok(m.eurnok)?raw2(h.price/m.eurnok):raw2(h.price),rate:ok(m.eurnok)?String(m.eurnok).replace('.',','):'',fees:''};
  bm.hidden=false;bs.classList.add('on');drawBuy();setTimeout(()=>$('#bUnits')?.focus(),50)}
 // buy: cost = units × price + fees, new GAV = (old units × GAV + cost) ÷ new units
 // sell: proceeds = units × price − fees, GAV unchanged, realised gain = proceeds − units × GAV
@@ -662,7 +665,7 @@ function calc(){const sell=B.side==='sell',u=pnum(B.units),p=pnum(B.price),r=B.c
  const pn=p*r,dev=ok(h.price)&&h.price>0?(pn/h.price-1)*100:0,tooMany=sell&&u>h.shares+1e-9;
  return {sell,u,amt,ns,ng,real,pn,dev,tooMany,valid:u>0&&p>0&&r>0&&!tooMany&&amt>=0}}
 const exprOf=v=>{if(typeof v==='number')return f2(v,3);const mm=String(v).match(/IFERROR\(\(((?:[^()]|\([^()]*\))*)\)/);return mm?mm[1]:String(v).slice(0,40)};
-const devNote=(c,h)=>Math.abs(c.dev)>25?`<div style="grid-column:1/-1" class="msg-bad small">Check the price: ${esc(f2(c.pn))} kr per unit is ${esc(Math.abs(c.dev).toFixed(0))}% ${c.dev<0?'below':'above'} today's ${esc(f2(h.price))} kr.</div>`:'';
+const devNote=(c,h)=>Math.abs(c.dev)>25?`<div style="grid-column:1/-1" class="msg-bad small">Check the price: ${esc(f2(c.pn))} kr per unit is ${esc(pct(Math.abs(c.dev),0,false))} ${c.dev<0?'below':'above'} today's ${esc(f2(h.price))} kr.</div>`:'';
 function drawBuy(){const h=B.h,b=$('#buyBody'),sell=B.side==='sell',verb=sell?'Sell':'Buy';
  $('#buyTitle').textContent=(B.step==='done'?(sell?'Sold ':'Bought '):verb+' ')+h.name;
  const now=`<p class="small muted" style="margin:0 0 6px">${esc(h.ticker)} · ${esc(fu(h.shares))} units · avg cost ${esc(f2(h.gav))} kr · price ${esc(f2(h.price))} kr</p>`;
@@ -684,7 +687,7 @@ function drawBuy(){const h=B.h,b=$('#buyBody'),sell=B.side==='sell',verb=sell?'S
    else html=`<div><span>Total cost</span><b>${esc(money(c.amt))}</b></div><div><span>Units after</span><b>${esc(fu(c.ns))}</b></div><div><span>Avg cost after</span><b>${esc(f2(c.ng))} kr</b></div>`+devNote(c,h);
    $('#bPrev').innerHTML=html};
   for(const [id,k] of [['bUnits','units'],['bPrice','price'],['bRate','rate'],['bFees','fees']]){const el=$('#'+id);if(el)el.addEventListener('input',()=>{B[k]=el.value;prev()})}
-  if(sell)$('#bAll').onclick=()=>{B.units=String(h.shares);$('#bUnits').value=B.units;prev()};
+  if(sell)$('#bAll').onclick=()=>{B.units=String(h.shares).replace('.',',');$('#bUnits').value=B.units;prev()};
   prev();$('#bCancel').onclick=closeBuy;
   $('#bForm').addEventListener('submit',async e=>{e.preventDefault();const c=calc();
    if(!c.valid){$('#bErr').className='small msg-bad';$('#bErr').textContent=c.tooMany?`You can sell at most ${fu(h.shares)} units.`:'Enter the units and a price above zero.';return}

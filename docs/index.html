@@ -373,7 +373,7 @@ function M(){
  m.paid=m.hps.length?m.hps.map(p=>({y:p.y,mo:p.mo,mi:p.mi,inv:p.inv})):rowsOf('profit').slice(1).map(r=>{const d=ym(r[0]);return d?{...d,mi:d.y*12+d.mo-1,inv:num(r[2])}:null}).filter(p=>p&&ok(p.inv));
  // long history: quarter-end values from Historical_Private_Stocks wherever there's no monthly value
  {const mk=new Set(m.port.map(p=>p.key)),lastK=m.port.length?m.port[m.port.length-1].key:Infinity,firstK=m.port.length?m.port[0].key:Infinity;
-  const q=m.hps.filter(p=>p.val>0&&!mk.has(p.key)&&p.key<firstK&&p.key<=lastK).map(p=>({key:p.key,y:p.y,mo:p.mo,T:p.val,S:NaN,B:NaN,paid:p.inv,q:true}));
+  const q=m.hps.filter(p=>p.val>=0&&!mk.has(p.key)&&p.key<firstK&&p.key<=lastK).map(p=>({key:p.key,y:p.y,mo:p.mo,T:p.val,S:NaN,B:NaN,paid:p.inv,q:true}));
   m.portAll=[...q,...m.port].sort((a,b)=>a.key-b.key);m.portQ=q.length}
  m.profit=rowsOf('profit').slice(1).filter(r=>t0(r)&&ok(num(r[3]))).map(r=>({d:t0(r),profit:num(r[1]),inv:num(r[2]),val:num(r[3])}));
  m.pension=rowsOf('pension').slice(1).filter(r=>t0(r)&&ok(num(r[11]))).map(r=>({d:t0(r),val:num(r[11]),inv:num(r[13]),profit:num(r[15])}));

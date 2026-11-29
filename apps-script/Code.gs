@@ -56,6 +56,7 @@ function doGet(e) {
     const name = sh.getName();
     if (YEAR_TAB.test(name)) data['Y:' + name.trim()] = trim_(sh.getRange('A1:R200').getDisplayValues());
     if (name === 'Previous_Year') data['P:Previous_Year'] = trim_(sh.getRange('A1:R200').getDisplayValues());
+    if (/^Historical_/.test(name)) data['H:' + name] = trim_(sh.getRange('A1:Z200').getDisplayValues());
   });
 
   const body = JSON.stringify({ ok: true, updated: new Date().toISOString(), data: data });

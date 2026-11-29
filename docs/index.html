@@ -428,7 +428,7 @@ function renderHero(){
  const {sl,trunc}=cut(H,rg),first=sl[0],last=sl[sl.length-1];
  const now=ok(n.v)?n.v:last?.[c],start=first?.[c],chg=now-start,pc=start?chg/start*100:NaN;
  const phrase=rg==='MAX'||trunc?(first?'since '+lab(first):''):RANGES[rg];
- $('#heroTitle').textContent=ok(pc)?`Net worth is ${pc>=0?'up':'down'} ${pct(Math.abs(pc),1,false)} ${phrase}`:'Net worth';
+ $('#heroTitle').textContent='Net worth';
  $('#heroValue').textContent=money(now,c);
  $('#heroChg').innerHTML=`<span class="${cls(chg)}">${esc(money(chg,c,true))} ${esc(phrase)}</span>`;
  const d=sl.slice(1).map((p,i)=>({p,v:p[c]-sl[i][c]}));

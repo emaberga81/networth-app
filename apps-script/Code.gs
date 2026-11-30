@@ -130,7 +130,14 @@ function trade_(req) {
     changes.push({ sheet: 'Homeassistant', a1: p.gavCell.getA1Notation(), before: p.gav, after: newGav, note: 'average cost (GAV)' });
   }
 
-  const summary = { side: sell ? 'sell' : 'buy', fund: p.name, ticker: p.ticker, currency: p.cur, units: units,
+  // optional: money moved in (buy) or out (sell) of the account, in Historical_Private_Stocks
+  let deposit = null;
+  if (req.deposit && Number(req.deposit.amount) > 0) {
+    deposit = depositChange_(p.ss, String(req.deposit.column || ''), (sell ? -1 : 1) * Number(req.deposit.amount));
+    changes.push(deposit.change);
+  }
+
+  const summary = { side: sell ? 'sell' : 'buy', deposit: deposit ? { column: deposit.column, amount: deposit.amount, before: deposit.before, after: deposit.after } : null, fund: p.name, ticker: p.ticker, currency: p.cur, units: units,
     amountNOK: amount, costNOK: amount, realised: realised,
     oldShares: oldShares, newShares: newShares, oldGav: p.gav, newGav: newGav, month: p.month };
   if (req.dryRun) return { ok: true, dryRun: true, summary: summary, changes: changes };
@@ -195,6 +202,48 @@ function locate_(ticker) {
   if (typeof gav !== 'number') throw new Error('the GAV cell ' + gavCell.getA1Notation() + ' is not a plain number');
   return { ss: ss, ha: ha, cy: cy, ticker: ticker, row: row, col: 3 + month, lastMonthCol: 15, month: month,
     gavCell: gavCell, gav: gav, name: cy.getRange(row, 1).getValue(), cur: cy.getRange(row, 2).getValue() };
+}
+
+// Money paid in is a running total per quarter row ("31/12/2026" = this quarter).
+// The cell is either a typed number or IF(NOW()>=…, 372000, "") – then only the number changes.
+// An empty cell (new quarter not filled in yet) starts from the row above.
+function depositChange_(ss, column, amount) {
+  if (!/^Innskudd (Nordnet|Nordea)$/.test(column)) throw new Error('unknown paid-in column ' + column);
+  const sh = ss.getSheetByName('Historical_Private_Stocks');
+  if (!sh) throw new Error('no Historical_Private_Stocks tab');
+  const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(function (h) { return String(h).trim(); });
+  const col = head.indexOf(column) + 1;
+  if (col < 1) throw new Error('no "' + column + '" column in Historical_Private_Stocks');
+  const n = sh.getLastRow(), dates = sh.getRange(1, 1, n, 1).getDisplayValues();
+  const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let row = -1;
+  for (let i = 1; i < n; i++) {
+    const d = parseDate_(dates[i][0]);
+    if (d && d >= today) { row = i + 1; break; }   // first quarter end on or after today
+  }
+  if (row < 0) throw new Error('no row for this quarter in Historical_Private_Stocks – add the next quarter row first');
+  const cell = sh.getRange(row, col), f = cell.getFormula(), a1 = cell.getA1Notation();
+  if (f) {
+    const m = f.match(/,\s*(-?\d+(?:\.\d+)?)\s*,\s*""\s*\)\s*$/);
+    if (!m) throw new Error(column + ' (' + a1 + ') is a formula I can’t safely change – update it in the sheet');
+    const before = Number(m[1]), after = Math.round((before + amount) * 100) / 100;
+    const nf = f.replace(/,\s*(-?\d+(?:\.\d+)?)\s*,\s*""\s*\)\s*$/, ',' + num_(after) + ',"")');
+    return { column: column, amount: amount, before: before, after: after,
+      change: { sheet: 'Historical_Private_Stocks', a1: a1, before: f, after: nf, note: column + ' (money paid in)' } };
+  }
+  let base = cell.getValue();
+  if (base === '' || base === null) base = Number(sh.getRange(row - 1, col).getValue()) || 0;
+  if (typeof base !== 'number' || !isFinite(base)) throw new Error(column + ' (' + a1 + ') is not a number');
+  const after = Math.round((base + amount) * 100) / 100;
+  return { column: column, amount: amount, before: base, after: after,
+    change: { sheet: 'Historical_Private_Stocks', a1: a1, before: cell.getValue() === '' ? '' : base, after: after, note: column + ' (money paid in)' } };
+}
+function parseDate_(s) {
+  const p = String(s).trim().split(/[\/.\-]/).map(Number);
+  if (p.length < 3 || p.some(isNaN)) return null;
+  let a = p[0], b = p[1], y = p[2]; if (y < 100) y += 2000;
+  const day = a > 12 ? a : b > 12 ? b : a, mo = a > 12 ? b : b > 12 ? a : b;
+  return new Date(y, mo - 1, day);
 }
 
 // The share count inside IFERROR((<expr>), <own cell>) – null if the formula doesn't look like that.

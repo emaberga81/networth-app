@@ -316,9 +316,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 {
 const BUILD='pages', SID='', SERVER='Google Sheets';
 let MODE='snapshot',feedErr='',feedAt=null;
-const R={hold:'Homeassistant!A1:L30',assets:'Homeassistant_Assets!A1:C12',nw:'Homeassistant_NW!A1:E6',priv:'Homeassistant_Private!A1:F6',
- countries:'Homeassistant_Countries!A1:C60',regions:'Homeassistant_Regions!A1:B8',group:'Homeassistant_Assetgroup!A1:B8',
- profit:'Homeassistant_Profit!A1:D60',alloc:'Asset_Allocation!A1:K45',year:'Current_Year!A1:R200',overview:'Overview!A90:Q170',pension:'Historical_Innskuddspensjon!A1:P40',hps:'Historical_Private_Stocks!A1:J200'};
+const R={hold:'Homeassistant!A1:L80',assets:'Homeassistant_Assets!A1:C30',nw:'Homeassistant_NW!A1:E10',priv:'Homeassistant_Private!A1:F15',countries:'Homeassistant_Countries!A1:C150',regions:'Homeassistant_Regions!A1:B20',group:'Homeassistant_Assetgroup!A1:B20',profit:'Homeassistant_Profit!A1:D200',alloc:'Asset_Allocation!A1:K120',year:'Current_Year!A1:R400',overview:'Overview!A60:Q300',pension:'Historical_Innskuddspensjon!A1:P200',hps:'Historical_Private_Stocks!A1:J300'};
 const SNAP_DATE='29 Nov 2026';
 const raw=JSON.parse(document.getElementById('snap').textContent);
 const live=new Set(),want=new Map(Object.entries(R)); let stamp=null, mcp=null;
@@ -991,7 +989,7 @@ else (async()=>{for(let i=0;i<30&&!window.claude?.use;i++)await new Promise(r=>s
  const titles=p=>{if(!p)return null;if(typeof p==='string'){try{return titles(JSON.parse(p))}catch(e){return null}}
   if(Array.isArray(p.sheets))return p.sheets.map(x=>x?.properties?.title).filter(Boolean);
   for(const k of ['structuredContent','content','text']){if(p[k]){const v=Array.isArray(p[k])?p[k].map(x=>titles(x.text??x)).find(Boolean):titles(p[k]);if(v)return v}}return null};
- const qn=n=>"'"+String(n).replace(/'/g,"''")+"'!A1:R200";
+ const qn=n=>"'"+String(n).replace(/'/g,"''")+"'!A1:R400";
  discover=async()=>{try{const r=await mcp.callTool(SERVER,'get_spreadsheet',{spreadsheetId:SID,fields:['sheets.properties.title']});
    const all=titles(r?.payload??r);if(!all)throw 0;
    const yrs=all.map(x=>String(x)).filter(x=>/^\s*\d{4}\s*$/.test(x)),keys=new Set(yrs.map(x=>'Y:'+x.trim()));

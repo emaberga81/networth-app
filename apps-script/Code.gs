@@ -21,19 +21,19 @@
 
 // Same ranges the dashboard reads through the Google Sheets connector.
 const RANGES = {
-  hold: 'Homeassistant!A1:L30',
-  assets: 'Homeassistant_Assets!A1:C12',
-  nw: 'Homeassistant_NW!A1:E6',
-  priv: 'Homeassistant_Private!A1:F6',
-  countries: 'Homeassistant_Countries!A1:C60',
-  regions: 'Homeassistant_Regions!A1:B8',
-  group: 'Homeassistant_Assetgroup!A1:B8',
-  profit: 'Homeassistant_Profit!A1:D60',
-  alloc: 'Asset_Allocation!A1:K45',
-  year: 'Current_Year!A1:R200',
-  overview: 'Overview!A90:Q170',
-  pension: 'Historical_Innskuddspensjon!A1:P40',
-  hps: 'Historical_Private_Stocks!A1:J200'
+  hold: 'Homeassistant!A1:L80',
+  assets: 'Homeassistant_Assets!A1:C30',
+  nw: 'Homeassistant_NW!A1:E10',
+  priv: 'Homeassistant_Private!A1:F15',
+  countries: 'Homeassistant_Countries!A1:C150',
+  regions: 'Homeassistant_Regions!A1:B20',
+  group: 'Homeassistant_Assetgroup!A1:B20',
+  profit: 'Homeassistant_Profit!A1:D200',
+  alloc: 'Asset_Allocation!A1:K120',
+  year: 'Current_Year!A1:R400',
+  overview: 'Overview!A60:Q300',
+  pension: 'Historical_Innskuddspensjon!A1:P200',
+  hps: 'Historical_Private_Stocks!A1:J300'
 };
 const YEAR_TAB = /^\s*\d{4}\s*$/;   // "2025", "2026", "2027", ...
 const CACHE_SECONDS = 60;
@@ -54,8 +54,8 @@ function doGet(e) {
   });
   ss.getSheets().forEach(function (sh) {
     const name = sh.getName();
-    if (YEAR_TAB.test(name)) data['Y:' + name.trim()] = trim_(sh.getRange('A1:R200').getDisplayValues());
-    if (name === 'Previous_Year') data['P:Previous_Year'] = trim_(sh.getRange('A1:R200').getDisplayValues());
+    if (YEAR_TAB.test(name)) data['Y:' + name.trim()] = trim_(sh.getRange('A1:R400').getDisplayValues());
+    if (name === 'Previous_Year') data['P:Previous_Year'] = trim_(sh.getRange('A1:R400').getDisplayValues());
     if (/^Historical_/.test(name)) data['H:' + name] = trim_(sh.getRange('A1:Z200').getDisplayValues());
   });
 

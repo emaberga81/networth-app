@@ -137,7 +137,14 @@ function trade_(req) {
     changes.push(deposit.change);
   }
 
-  const summary = { side: sell ? 'sell' : 'buy', deposit: deposit ? { column: deposit.column, amount: deposit.amount, before: deposit.before, after: deposit.after } : null, fund: p.name, ticker: p.ticker, currency: p.cur, units: units,
+  // optional: Telia pension contribution (Nordea Index 100) in Historical_Innskuddspensjon
+  let pension = null;
+  if (req.pension) {
+    pension = pensionChange_(p.ss, (sell ? -1 : 1) * units, sell ? 0 : Number(req.pension.amount) || 0);
+    pension.changes.forEach(function (ch) { changes.push(ch); });
+  }
+
+  const summary = { side: sell ? 'sell' : 'buy', pension: pension ? pension.info : null, deposit: deposit ? { column: deposit.column, amount: deposit.amount, before: deposit.before, after: deposit.after } : null, fund: p.name, ticker: p.ticker, currency: p.cur, units: units,
     amountNOK: amount, costNOK: amount, realised: realised,
     oldShares: oldShares, newShares: newShares, oldGav: p.gav, newGav: newGav, month: p.month };
   if (req.dryRun) return { ok: true, dryRun: true, summary: summary, changes: changes };
@@ -238,6 +245,47 @@ function depositChange_(ss, column, amount) {
   return { column: column, amount: amount, before: base, after: after,
     change: { sheet: 'Historical_Private_Stocks', a1: a1, before: cell.getValue() === '' ? '' : base, after: after, note: column + ' (money paid in)' } };
 }
+// Telia pension, this year's row (31/12/YY) in Historical_Innskuddspensjon:
+//   Telia Value      =Current_Year!P61*2220.0652  -> the factor gets the new Telia units (written as the new total)
+//   Telia Y Invested =71032                       -> plus the amount paid in this year (new total)
+// The older investment (Old Value) is left alone.
+function pensionChange_(ss, units, amount) {
+  const sh = ss.getSheetByName('Historical_Innskuddspensjon');
+  if (!sh) throw new Error('no Historical_Innskuddspensjon tab');
+  const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(function (h) { return String(h).trim(); });
+  const cV = head.indexOf('Telia Value') + 1, cY = head.indexOf('Telia Y Invested') + 1;
+  if (cV < 1 || cY < 1) throw new Error('can’t find the Telia Value / Telia Y Invested columns');
+  const n = sh.getLastRow(), dates = sh.getRange(1, 1, n, 1).getDisplayValues();
+  const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let row = -1;
+  for (let i = 1; i < n; i++) { const d = parseDate_(dates[i][0]); if (d && d >= today) { row = i + 1; break; } }
+  if (row < 0) throw new Error('no row for this year in Historical_Innskuddspensjon');
+  const changes = [], info = {};
+
+  // Telia Value: the number in the multiplication
+  const vCell = sh.getRange(row, cV), vf = vCell.getFormula();
+  const reEnd = /\*\s*(\d+(?:\.\d+)?)\s*$/, reStart = /^=\s*(\d+(?:\.\d+)?)\s*\*/;
+  const mE = vf.match(reEnd), mS = vf.match(reStart);
+  if (!vf || (!mE && !mS)) throw new Error('Telia Value (' + vCell.getA1Notation() + ') isn’t a formula like =Current_Year!P61*2220.0652 – fill in this year’s row first');
+  const fBefore = Number((mE || mS)[1]), fAfter = Math.round((fBefore + units) * 1e6) / 1e6;
+  if (fAfter < 0) throw new Error('that would leave fewer than 0 Telia units');
+  const vNew = mE ? vf.replace(reEnd, '*' + num_(fAfter)) : vf.replace(reStart, '=' + num_(fAfter) + '*');
+  changes.push({ sheet: 'Historical_Innskuddspensjon', a1: vCell.getA1Notation(), before: vf, after: vNew, note: 'Telia units in Telia Value' });
+  info.factorBefore = fBefore; info.factorAfter = fAfter;
+
+  // Telia Y Invested: =71032 or a plain number, empty means 0 so far this year
+  if (amount) {
+    const yCell = sh.getRange(row, cY), yf = yCell.getFormula();
+    let yBefore;
+    if (yf) { const m = yf.match(/^=\s*(-?\d+(?:\.\d+)?)\s*$/); if (!m) throw new Error('Telia Y Invested (' + yCell.getA1Notation() + ') is a formula I can’t safely change'); yBefore = Number(m[1]); }
+    else { const v = yCell.getValue(); yBefore = v === '' ? 0 : Number(v); if (!isFinite(yBefore)) throw new Error('Telia Y Invested is not a number'); }
+    const yAfter = Math.round((yBefore + amount) * 100) / 100;
+    changes.push({ sheet: 'Historical_Innskuddspensjon', a1: yCell.getA1Notation(), before: yf || yCell.getValue(), after: '=' + num_(yAfter), note: 'Telia Y Invested (paid in this year)' });
+    info.yBefore = yBefore; info.yAfter = yAfter;
+  }
+  return { changes: changes, info: info };
+}
+
 function parseDate_(s) {
   const p = String(s).trim().split(/[\/.\-]/).map(Number);
   if (p.length < 3 || p.some(isNaN)) return null;

@@ -339,6 +339,112 @@ function log_(ss, action, s, changes) {
     one ? one.newShares : '', one ? one.newGav : '', JSON.stringify(changes), '', real ? Math.round(real * 100) / 100 : '']);
 }
 
+/* ------------------------------------------------------------------ *
+ *  Year-end: 31 December at 20:00 (before Current_Year resets on 1 Jan) *
+ * ------------------------------------------------------------------ *
+ *   1. Previous_Year (last year's data) -> new tab named after that year, values only
+ *   2. Previous_Year is emptied
+ *   3. Current_Year -> Previous_Year, values (and number formats) only
+ *   4. next year's run is scheduled
+ * Set up once: run setupYearEnd (Run ▶) and approve. Check the time zone in
+ * Project Settings is Europe/Oslo. checkYearEnd shows the plan without changing anything.
+ */
+const YE_HOUR = 20;
+
+/** Run once: schedules the year-end copy for 31 December at 20:00 (this year, or next if it's past). */
+function setupYearEnd() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'yearEndRollover') ScriptApp.deleteTrigger(t); });
+  const now = new Date();
+  let when = new Date(now.getFullYear(), 11, 31, YE_HOUR, 0, 0);
+  if (when <= now) when = new Date(now.getFullYear() + 1, 11, 31, YE_HOUR, 0, 0);
+  ScriptApp.newTrigger('yearEndRollover').timeBased().at(when).create();
+  Logger.log('Year-end copy scheduled for ' + Utilities.formatDate(when, Session.getScriptTimeZone(), 'dd.MM.yyyy HH:mm') + ' (' + Session.getScriptTimeZone() + ')');
+}
+
+/** Shows what the year-end copy would do, without changing anything. */
+function checkYearEnd() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), y = Number(Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone(), 'yyyy'));
+  const prev = ss.getSheetByName('Previous_Year'), cur = ss.getSheetByName('Current_Year');
+  const trig = ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'yearEndRollover'; });
+  Logger.log([
+    'Time zone (script / sheet): ' + Session.getScriptTimeZone() + ' / ' + ss.getSpreadsheetTimeZone(),
+    'Scheduled: ' + (trig.length ? 'yes' : 'NO – run setupYearEnd'),
+    'Previous_Year: ' + (prev ? prev.getLastRow() + ' rows × ' + prev.getLastColumn() + ' columns' : 'MISSING'),
+    'Current_Year: ' + (cur ? cur.getLastRow() + ' rows × ' + cur.getLastColumn() + ' columns' : 'MISSING'),
+    'On 31.12.' + y + ' Previous_Year goes to tab "' + yeTabName_(ss, y - 1, y) + '" and Current_Year to Previous_Year.',
+    PropertiesService.getScriptProperties().getProperty('YE_DONE_' + y) ? 'Already done for ' + y + '.' : 'Not done yet for ' + y + '.'
+  ].join('\n'));
+}
+
+/** Called by the schedule. Refuses to run outside 31 December 20:00–23:00. */
+function yearEndRollover() { yeRun_(false); }
+
+/** For trying it on a COPY of the spreadsheet only (File → Make a copy): runs now, whatever the date. */
+function testYearEndOnCopy() {
+  const name = SpreadsheetApp.getActiveSpreadsheet().getName();
+  if (!/^(copy of|kopi av)/i.test(name)) throw new Error('Only for a copy (its name must start with "Copy of"). This is "' + name + '".');
+  yeRun_(true);
+}
+
+function yeRun_(test) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), tz = ss.getSpreadsheetTimeZone(), now = new Date();
+  const y = Number(Utilities.formatDate(now, tz, 'yyyy')), md = Utilities.formatDate(now, tz, 'MM-dd'), h = Number(Utilities.formatDate(now, tz, 'H'));
+  const props = PropertiesService.getScriptProperties(), doneKey = 'YE_DONE_' + y;
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    if (!test) {
+      if (md !== '12-31' || h < YE_HOUR || h >= 23) throw new Error('it ran at ' + Utilities.formatDate(now, tz, 'dd.MM.yyyy HH:mm') + ', outside 31 December 20:00–23:00, so nothing was changed. Do the year-end copy by hand if Current_Year still has all of ' + y + '.');
+      if (props.getProperty(doneKey)) return;   // already done this year
+    }
+    const prev = ss.getSheetByName('Previous_Year'), cur = ss.getSheetByName('Current_Year');
+    if (!prev || !cur) throw new Error('Previous_Year or Current_Year tab is missing');
+
+    // 1. Previous_Year -> "<last year>" tab: same formatting, values only
+    const tabName = yeTabName_(ss, y - 1, y);
+    const copy = prev.copyTo(ss).setName(tabName);
+    const pr = prev.getDataRange();
+    pr.copyTo(copy.getRange(1, 1, pr.getNumRows(), pr.getNumColumns()), SpreadsheetApp.CopyPasteType.PASTE_VALUES, false);
+    ss.setActiveSheet(copy); ss.moveActiveSheet(prev.getIndex() + 1);
+    SpreadsheetApp.flush();
+    // check the copy before touching Previous_Year
+    const a = prev.getDataRange().getDisplayValues(), b = copy.getRange(1, 1, pr.getNumRows(), pr.getNumColumns()).getDisplayValues();
+    if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error('the copy of Previous_Year in "' + tabName + '" doesn’t match, so Previous_Year was left as it was');
+
+    // 2.–3. empty Previous_Year, then Current_Year's values and number formats into it
+    const cr = cur.getDataRange(), rows = cr.getNumRows(), cols = cr.getNumColumns();
+    if (prev.getMaxRows() < rows) prev.insertRowsAfter(prev.getMaxRows(), rows - prev.getMaxRows());
+    if (prev.getMaxColumns() < cols) prev.insertColumnsAfter(prev.getMaxColumns(), cols - prev.getMaxColumns());
+    prev.getRange(1, 1, prev.getMaxRows(), prev.getMaxColumns()).clearContent();
+    const dest = prev.getRange(1, 1, rows, cols);
+    cr.copyTo(dest, SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
+    cr.copyTo(dest, SpreadsheetApp.CopyPasteType.PASTE_VALUES, false);
+    SpreadsheetApp.flush();
+    CacheService.getScriptCache().remove('payload');
+
+    if (!test) { props.setProperty(doneKey, new Date().toISOString()); setupYearEnd(); }
+    yeMail_('Year-end copy done', 'Previous_Year (' + (y - 1) + ') was saved as the tab "' + tabName + '", and Current_Year (' + y + ') was copied into Previous_Year, values only.\n\n'
+      + (test ? 'This was a test run on a copy.' : 'Next run is scheduled for 31.12.' + (y + 1) + ' at 20:00.'));
+  } catch (err) {
+    yeMail_('Year-end copy FAILED', 'Nothing more was changed after the problem: ' + (err && err.message || err) + '\n\nOpen the sheet and check Previous_Year and the year tabs.');
+    throw err;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// "2025", or "2025 (Previous_Year 31.12.2026)" if a "2025" tab already exists – never overwrites
+function yeTabName_(ss, year, nowYear) {
+  let name = String(year);
+  if (ss.getSheetByName(name)) name = year + ' (Previous_Year 31.12.' + nowYear + ')';
+  let n = 2, base = name;
+  while (ss.getSheetByName(name)) name = base + ' ' + (n++);
+  return name;
+}
+
+function yeMail_(subject, body) {
+  try { MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'Net Worth: ' + subject, body); } catch (e) { Logger.log(subject + ': ' + body); }
+}
+
 /** Run once to create (or replace) the secret key. */
 function createKey() {
   const key = Utilities.getUuid().replace(/-/g, '');

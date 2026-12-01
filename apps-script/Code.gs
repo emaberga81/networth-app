@@ -140,7 +140,9 @@ function trade_(req) {
   // optional: Telia pension contribution (Nordea Index 100) in Historical_Innskuddspensjon
   let pension = null;
   if (req.pension) {
-    pension = pensionChange_(p.ss, (sell ? -1 : 1) * units, sell ? 0 : Number(req.pension.amount) || 0);
+    pension = req.pension.plan === 'jannicke'
+      ? jannickeChange_(p.ss, sell ? 0 : Number(req.pension.amount) || 0)
+      : pensionChange_(p.ss, (sell ? -1 : 1) * units, sell ? 0 : Number(req.pension.amount) || 0);
     pension.changes.forEach(function (ch) { changes.push(ch); });
   }
 
@@ -284,6 +286,42 @@ function pensionChange_(ss, units, amount) {
     info.yBefore = yBefore; info.yAfter = yAfter;
   }
   return { changes: changes, info: info };
+}
+
+// Jannicke's pension (Storebrand Ekstra Offensiv), this year's row in Historical_Innskuddspensjon_Jannicke:
+//   Value      =Current_Year!P63*Current_Year!P87 -> follows the share count by itself, not changed
+//   Y Invested 10490.9 (typed) or =10490.9        -> plus the amount paid in this year, same style kept
+function jannickeChange_(ss, amount) {
+  const sh = ss.getSheetByName('Historical_Innskuddspensjon_Jannicke');
+  if (!sh) throw new Error('no Historical_Innskuddspensjon_Jannicke tab');
+  const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(function (h) { return String(h).trim(); });
+  const cY = head.indexOf('Y Invested') + 1;
+  if (cY < 1) throw new Error('can\u2019t find the Y Invested column in Historical_Innskuddspensjon_Jannicke');
+  const row = yearRow_(sh);
+  const info = {}, changes = [];
+  if (amount) {
+    const cell = sh.getRange(row, cY), f = cell.getFormula();
+    let before, after;
+    if (f) {
+      const m = f.match(/^=\s*(-?\d+(?:\.\d+)?)\s*$/);
+      if (!m) throw new Error('Y Invested (' + cell.getA1Notation() + ') is a formula I can\u2019t safely change');
+      before = Number(m[1]); const t = Math.round((before + amount) * 100) / 100; after = '=' + num_(t); info.yAfter = t;
+    } else {
+      const v = cell.getValue(); before = v === '' ? 0 : Number(v);
+      if (!isFinite(before)) throw new Error('Y Invested is not a number');
+      after = Math.round((before + amount) * 100) / 100; info.yAfter = after;
+    }
+    info.yBefore = before;
+    changes.push({ sheet: 'Historical_Innskuddspensjon_Jannicke', a1: cell.getA1Notation(), before: f || cell.getValue(), after: after, note: 'Y Invested (paid in this year)' });
+  }
+  return { changes: changes, info: info };
+}
+// first row dated on or after today (rows are 31/12/YY or quarter ends)
+function yearRow_(sh) {
+  const n = sh.getLastRow(), dates = sh.getRange(1, 1, n, 1).getDisplayValues();
+  const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  for (let i = 1; i < n; i++) { const d = parseDate_(dates[i][0]); if (d && d >= today) return i + 1; }
+  throw new Error('no row for this year in ' + sh.getName());
 }
 
 function parseDate_(s) {

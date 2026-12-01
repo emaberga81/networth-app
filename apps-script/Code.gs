@@ -460,7 +460,8 @@ function yeMail_(subject, body) {
  *  New year: 1 January at 00:01 (after the 31 December copy)          *
  * ------------------------------------------------------------------ *
  *   1. Previous_Year column P -> Current_Year column C (start-of-year values), values only.
- *      Only rows where Current_Year C holds a typed number (or the year in row 1):
+ *      Only rows where Current_Year C holds a typed number (or the year in row 1), plus every
+ *      row of the shares section (December's share count, even if C is empty there):
  *      formulas (NW, FU Number, …), text ("-", "NA") and empty cells are left alone.
  *      Stops if the two tabs' column A don't match row by row.
  *   2. Shares section: December's share count is copied into every month,
@@ -510,8 +511,9 @@ function nyRun_(test) {
     const out = cV.map(function (r) { return [r[0]]; }), copied = [];
     for (let i = 0; i < n; i++) {
       const isNum = typeof cV[i][0] === 'number' && !cF[i][0], isYear = i === 0 && /^\d{4}$/.test(String(cV[i][0]));
+      const inShares = i + 1 >= blk.from && i + 1 <= blk.to && !cF[i][0];   // shares rows: C gets December's count even if empty
       const p = pVals[i][0];
-      if ((isNum || isYear) && p !== '' && p !== null && !isNaN(Number(p))) { out[i][0] = Number(p); copied.push(i + 1); }
+      if ((isNum || isYear || inShares) && p !== '' && p !== null && !isNaN(Number(p))) { out[i][0] = Number(p); copied.push(i + 1); }
     }
     // write back only the copied cells (keeps formulas elsewhere in C untouched)
     copied.forEach(function (r) { cur.getRange(r, 3).setValue(out[r - 1][0]); });

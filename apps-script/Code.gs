@@ -341,6 +341,7 @@ function log_(ss, action, s, changes) {
 
 /* ------------------------------------------------------------------ *
  *  Year-end: 31 December at 20:00 (before Current_Year resets on 1 Jan) *
+ *  and the new-year step on 1 January at 00:01 (further down)         *
  * ------------------------------------------------------------------ *
  *   1. Previous_Year (last year's data) -> new tab named after that year, values only
  *   2. Previous_Year is emptied
@@ -351,14 +352,17 @@ function log_(ss, action, s, changes) {
  */
 const YE_HOUR = 20;
 
-/** Run once: schedules the year-end copy for 31 December at 20:00 (this year, or next if it's past). */
+/** Run once: schedules the year-end copy (31 December 20:00) and the new-year step (1 January 00:01). */
 function setupYearEnd() {
-  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'yearEndRollover') ScriptApp.deleteTrigger(t); });
-  const now = new Date();
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (['yearEndRollover', 'newYearStart'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t); });
+  const now = new Date(), tz = Session.getScriptTimeZone();
   let when = new Date(now.getFullYear(), 11, 31, YE_HOUR, 0, 0);
   if (when <= now) when = new Date(now.getFullYear() + 1, 11, 31, YE_HOUR, 0, 0);
+  let ny = new Date(now.getFullYear() + 1, 0, 1, 0, 1, 0);
+  if (ny.getFullYear() <= when.getFullYear()) ny = new Date(when.getFullYear() + 1, 0, 1, 0, 1, 0);
   ScriptApp.newTrigger('yearEndRollover').timeBased().at(when).create();
-  Logger.log('Year-end copy scheduled for ' + Utilities.formatDate(when, Session.getScriptTimeZone(), 'dd.MM.yyyy HH:mm') + ' (' + Session.getScriptTimeZone() + ')');
+  ScriptApp.newTrigger('newYearStart').timeBased().at(ny).create();
+  Logger.log('Year-end copy scheduled for ' + Utilities.formatDate(when, tz, 'dd.MM.yyyy HH:mm') + ', new-year step for ' + Utilities.formatDate(ny, tz, 'dd.MM.yyyy HH:mm') + ' (' + tz + ')');
 }
 
 /** Shows what the year-end copy would do, without changing anything. */
@@ -366,9 +370,13 @@ function checkYearEnd() {
   const ss = SpreadsheetApp.getActiveSpreadsheet(), y = Number(Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone(), 'yyyy'));
   const prev = ss.getSheetByName('Previous_Year'), cur = ss.getSheetByName('Current_Year');
   const trig = ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'yearEndRollover'; });
+  const trig2 = ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'newYearStart'; });
+  const blk = cur ? nyShareBlock_(ss, cur) : null;
   Logger.log([
     'Time zone (script / sheet): ' + Session.getScriptTimeZone() + ' / ' + ss.getSpreadsheetTimeZone(),
-    'Scheduled: ' + (trig.length ? 'yes' : 'NO – run setupYearEnd'),
+    'Scheduled 31 Dec 20:00: ' + (trig.length ? 'yes' : 'NO – run setupYearEnd'),
+    'Scheduled 1 Jan 00:01: ' + (trig2.length ? 'yes' : 'NO – run setupYearEnd'),
+    'Shares section in Current_Year: ' + (blk ? 'rows ' + blk.from + '–' + blk.to : 'NOT FOUND'),
     'Previous_Year: ' + (prev ? prev.getLastRow() + ' rows × ' + prev.getLastColumn() + ' columns' : 'MISSING'),
     'Current_Year: ' + (cur ? cur.getLastRow() + ' rows × ' + cur.getLastColumn() + ' columns' : 'MISSING'),
     'On 31.12.' + y + ' Previous_Year goes to tab "' + yeTabName_(ss, y - 1, y) + '" and Current_Year to Previous_Year.',
@@ -384,7 +392,7 @@ function testYearEndOnCopy() {
   const name = SpreadsheetApp.getActiveSpreadsheet().getName();
   if (!/^(copy of|kopi av)/i.test(name)) throw new Error('Only for a copy (its name must start with "Copy of"). This is "' + name + '".');
   // the real sheet has the year-end schedule (setupYearEnd); a fresh copy never does – triggers aren't copied
-  if (ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'yearEndRollover'; }))
+  if (ScriptApp.getProjectTriggers().some(function (t) { return ['yearEndRollover', 'newYearStart'].indexOf(t.getHandlerFunction()) >= 0; }))
     throw new Error('This spreadsheet has the year-end schedule, so it looks like the real one, not a test copy. Nothing was changed.');
   yeRun_(true);
 }
@@ -447,6 +455,112 @@ function yeTabName_(ss, year, nowYear) {
 function yeMail_(subject, body) {
   try { MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'Net Worth: ' + subject, body); } catch (e) { Logger.log(subject + ': ' + body); }
 }
+
+/* ------------------------------------------------------------------ *
+ *  New year: 1 January at 00:01 (after the 31 December copy)          *
+ * ------------------------------------------------------------------ *
+ *   1. Previous_Year column P -> Current_Year column C (start-of-year values), values only.
+ *      Only rows where Current_Year C holds a typed number (or the year in row 1):
+ *      formulas (NW, FU Number, …), text ("-", "NA") and empty cells are left alone.
+ *      Stops if the two tabs' column A don't match row by row.
+ *   2. Shares section: December's share count is copied into every month,
+ *      e.g. IFERROR((5.47), D79) … IFERROR((6), O79) -> IFERROR((6), D79) … IFERROR((6), O79).
+ *      The section is found from the Homeassistant tab's links (Current_Year!P78 …) and runs
+ *      to the empty rows above and below, so funds added inside it are included.
+ *   Before changing anything, a hidden backup of Current_Year (with formulas) is saved.
+ */
+function newYearStart() { nyRun_(false); }
+
+/** For a COPY only, after testYearEndOnCopy: runs the new-year step now, whatever the date. */
+function testNewYearOnCopy() {
+  const name = SpreadsheetApp.getActiveSpreadsheet().getName();
+  if (!/^(copy of|kopi av)/i.test(name)) throw new Error('Only for a copy (its name must start with "Copy of"). This is "' + name + '".');
+  if (ScriptApp.getProjectTriggers().some(function (t) { return ['yearEndRollover', 'newYearStart'].indexOf(t.getHandlerFunction()) >= 0; }))
+    throw new Error('This spreadsheet has the year-end schedule, so it looks like the real one, not a test copy. Nothing was changed.');
+  nyRun_(true);
+}
+
+function nyRun_(test) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), tz = ss.getSpreadsheetTimeZone(), now = new Date();
+  const y = Number(Utilities.formatDate(now, tz, 'yyyy')), md = Utilities.formatDate(now, tz, 'MM-dd');
+  const props = PropertiesService.getScriptProperties(), doneKey = 'NY_DONE_' + y;
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    if (!test) {
+      if (md !== '01-01') throw new Error('it ran on ' + Utilities.formatDate(now, tz, 'dd.MM.yyyy HH:mm') + ', not on 1 January, so nothing was changed.');
+      if (props.getProperty(doneKey)) return;
+      if (!props.getProperty('YE_DONE_' + (y - 1))) throw new Error('the 31 December copy didn\u2019t run, so Previous_Year may still hold ' + (y - 2) + '. Nothing was changed – do the year-end steps by hand.');
+    }
+    const prev = ss.getSheetByName('Previous_Year'), cur = ss.getSheetByName('Current_Year');
+    if (!prev || !cur) throw new Error('Previous_Year or Current_Year tab is missing');
+    const n = Math.max(cur.getLastRow(), prev.getLastRow());
+    const aCur = cur.getRange(1, 1, n, 1).getDisplayValues(), aPrev = prev.getRange(1, 1, n, 1).getDisplayValues();
+    for (let i = 0; i < n; i++) if (aCur[i][0].trim() !== aPrev[i][0].trim())
+      throw new Error('row ' + (i + 1) + ' is "' + aPrev[i][0] + '" in Previous_Year but "' + aCur[i][0] + '" in Current_Year, so the rows don\u2019t line up. Nothing was changed.');
+    const blk = nyShareBlock_(ss, cur);
+    if (!blk) throw new Error('can\u2019t find the shares section in Current_Year (no Current_Year!P… links in the Homeassistant tab)');
+
+    // backup first (hidden tab, formulas kept)
+    const bak = cur.copyTo(ss).setName(yeFreeName_(ss, 'Current_Year backup 01.01.' + y));
+    bak.hideSheet();
+
+    // 1. P (Previous_Year) -> C (Current_Year), only where C is a typed number
+    const pVals = prev.getRange(1, 16, n, 1).getValues();
+    const cRange = cur.getRange(1, 3, n, 1), cF = cRange.getFormulas(), cV = cRange.getValues();
+    const out = cV.map(function (r) { return [r[0]]; }), copied = [];
+    for (let i = 0; i < n; i++) {
+      const isNum = typeof cV[i][0] === 'number' && !cF[i][0], isYear = i === 0 && /^\d{4}$/.test(String(cV[i][0]));
+      const p = pVals[i][0];
+      if ((isNum || isYear) && p !== '' && p !== null && !isNaN(Number(p))) { out[i][0] = Number(p); copied.push(i + 1); }
+    }
+    // write back only the copied cells (keeps formulas elsewhere in C untouched)
+    copied.forEach(function (r) { cur.getRange(r, 3).setValue(out[r - 1][0]); });
+
+    // 2. December's share count into every month of the shares section
+    const nRows = blk.to - blk.from + 1, mRange = cur.getRange(blk.from, 4, nRows, 12), f = mRange.getFormulas();
+    let rowsDone = 0; const skipped = [];
+    for (let i = 0; i < nRows; i++) {
+      const r = blk.from + i, decA1 = 'O' + r, dec = shareExpr_(f[i][11], decA1);
+      if (dec === null) { if (f[i].some(function (x) { return x; })) skipped.push(r); continue; }
+      let changed = false;
+      for (let c = 0; c < 11; c++) {
+        const a1 = String.fromCharCode(68 + c) + r;
+        if (shareExpr_(f[i][c], a1) === null) { skipped.push(a1); continue; }
+        const nf = setShareExpr_(f[i][c], a1, dec);
+        if (nf !== f[i][c]) { cur.getRange(a1).setFormula(nf); changed = true; }
+      }
+      if (changed) rowsDone++;
+    }
+    SpreadsheetApp.flush();
+    CacheService.getScriptCache().remove('payload');
+    if (!test) props.setProperty(doneKey, new Date().toISOString());
+    yeMail_('New-year step done', 'Previous_Year column P was copied into Current_Year column C for ' + copied.length + ' rows.\n'
+      + 'December\u2019s share counts were copied into every month for ' + rowsDone + ' funds (shares section rows ' + blk.from + '\u2013' + blk.to + ').\n'
+      + (skipped.length ? 'Left alone (not the usual share formula): ' + skipped.join(', ') + '\n' : '')
+      + 'A hidden backup of Current_Year as it was is in the tab "' + bak.getName() + '" – delete it when you\u2019re happy.'
+      + (test ? '\n\nThis was a test run on a copy.' : ''));
+  } catch (err) {
+    yeMail_('New-year step FAILED', 'Problem: ' + (err && err.message || err) + '\n\nOpen the sheet and check Current_Year (columns C and the shares section).');
+    throw err;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// Shares section: rows linked from Homeassistant column C (Current_Year!P<row>), widened to the empty rows around them
+function nyShareBlock_(ss, cur) {
+  const ha = ss.getSheetByName('Homeassistant'); if (!ha) return null;
+  const fs = ha.getRange(1, 3, ha.getLastRow(), 1).getFormulas(), rows = [];
+  fs.forEach(function (r) { const m = String(r[0]).match(/Current_Year!\$?P\$?(\d+)/i); if (m) rows.push(Number(m[1])); });
+  if (!rows.length) return null;
+  const a = cur.getRange(1, 1, Math.max(cur.getLastRow(), 1), 1).getDisplayValues();
+  let from = Math.min.apply(null, rows), to = Math.max.apply(null, rows);
+  while (from > 1 && String(a[from - 2][0]).trim()) from--;
+  while (to < a.length && String(a[to][0]).trim()) to++;
+  return { from: from, to: to };
+}
+
+function yeFreeName_(ss, base) { let name = base, n = 2; while (ss.getSheetByName(name)) name = base + ' ' + (n++); return name; }
 
 /** Run once to create (or replace) the secret key. */
 function createKey() {

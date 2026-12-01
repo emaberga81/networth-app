@@ -893,11 +893,13 @@ let B=null;
 const bm=$('#buyModal'),bs=$('#buyScrim');
 function closeBuy(){bm.hidden=true;bs.classList.remove('on');const t=B&&B.from;B=null;if(t)t.focus()}
 function openBuy(ticker,from){const h=m.hold.find(x=>x.ticker===ticker);if(!h)return;
- const eur=h.cur==='E';B={h,from,side:'buy',step:'form',dep:true,depAmt:'',ccy:eur?'EUR':'NOK',units:'',price:eur&&ok(m.eurnok)?raw2(h.price/m.eurnok):raw2(h.price),rate:ok(m.eurnok)?String(m.eurnok).replace('.',','):'',fees:''};
+ const eur=h.cur==='E';B={h,from,side:'buy',step:'form',dep:true,depAmt:'',pen:true,penAmt:'',ccy:eur?'EUR':'NOK',units:'',price:eur&&ok(m.eurnok)?raw2(h.price/m.eurnok):raw2(h.price),rate:ok(m.eurnok)?String(m.eurnok).replace('.',','):'',fees:''};
  bm.hidden=false;bs.classList.add('on');drawBuy();setTimeout(()=>$('#bUnits')?.focus(),50)}
 // buy: cost = units × price + fees, new GAV = (old units × GAV + cost) ÷ new units
 // sell: proceeds = units × price − fees, GAV unchanged, realised gain = proceeds − units × GAV
 const depCol=h=>h.grp==='Pension'?null:/nordea index/i.test(h.name)?'Innskudd Nordea':'Innskudd Nordnet';
+const penFund=h=>/nordea index 100/i.test(h.name)||h.ticker==='NRD100';
+const penAmount=c=>{const v=pnum(B.penAmt);return ok(v)&&v>0?v:Math.round(c.amt)};
 const depAmount=c=>{const v=pnum(B.depAmt);return ok(v)&&v>0?v:Math.round(c.amt)};
 function calc(){const sell=B.side==='sell',u=pnum(B.units),p=pnum(B.price),r=B.ccy==='EUR'?pnum(B.rate):1,fe=ok(pnum(B.fees))?pnum(B.fees):0,h=B.h;
  const gross=u*p*r,amt=sell?gross-fe:gross+fe,ns=sell?h.shares-u:h.shares+u,ng=sell?h.gav:(h.shares*h.gav+amt)/ns,real=sell?amt-u*h.gav:NaN;
@@ -916,6 +918,8 @@ function drawBuy(){const h=B.h,b=$('#buyBody'),sell=B.side==='sell',verb=sell?'S
    <label class="fl" for="bFees">Fees in NOK <span class="muted" style="font-weight:400">(optional, ${sell?'deducted from what you get':'counted in avg cost'})</span></label><input class="fi" id="bFees" inputmode="decimal" value="${esc(B.fees)}" placeholder="0">
    ${depCol(h)?`<label class="swr" style="margin-top:14px"><input type="checkbox" id="bDep" ${B.dep?'checked':''}><span>${sell?'I took the money out of the account':'New money into the account'}</span></label>
    <div id="bDepBox" ${B.dep?'':'hidden'}><label class="fl" for="bDepAmt" style="margin-top:6px">${sell?'Amount taken out':'Amount paid in'} <span class="muted" style="font-weight:400">(${esc(depCol(h))})</span></label><input class="fi" id="bDepAmt" inputmode="decimal" value="${esc(B.depAmt)}"><p class="small muted" style="margin:6px 0 0">${sell?'Subtracted from':'Added to'} ${esc(depCol(h))} for this quarter in Historical_Private_Stocks. Leave empty to use the ${sell?'amount you get':'total cost'}.</p></div>`:''}
+   ${penFund(h)&&!sell?`<label class="swr" style="margin-top:14px"><input type="checkbox" id="bPen" ${B.pen?'checked':''}><span>Telia pension contribution</span></label>
+   <div id="bPenBox" ${B.pen?'':'hidden'}><label class="fl" for="bPenAmt" style="margin-top:6px">Amount invested <span class="muted" style="font-weight:400">(Telia Y Invested)</span></label><input class="fi" id="bPenAmt" inputmode="decimal" value="${esc(B.penAmt)}"><p class="small muted" style="margin:6px 0 0">Adds this to Telia Y Invested and the new units to the Telia units in Telia Value, in this year’s row of Historical_Innskuddspensjon. Leave empty to use the total cost.</p></div>`:''}
    <div class="bprev" id="bPrev"></div>
    <p class="small" id="bErr" role="alert" style="margin:10px 0 0"></p>
    <div style="display:flex;gap:10px;margin-top:14px"><button class="btn pri" type="submit">Review</button><button class="btn" type="button" id="bCancel">Cancel</button></div></form>`;
@@ -930,31 +934,35 @@ function drawBuy(){const h=B.h,b=$('#buyBody'),sell=B.side==='sell',verb=sell?'S
   const depPh=()=>{const d=$('#bDepAmt');if(d){const c=calc();d.placeholder=c.u>0&&c.amt>0?raw2(Math.round(c.amt)).replace(',00',''):''}};
   for(const [id,k] of [['bUnits','units'],['bPrice','price'],['bRate','rate'],['bFees','fees'],['bDepAmt','depAmt']]){const el=$('#'+id);if(el)el.addEventListener('input',()=>{B[k]=el.value;prev();depPh()})}
   depPh();if($('#bDep'))$('#bDep').onchange=e=>{B.dep=e.target.checked;$('#bDepBox').hidden=!B.dep};
+  const penPh=()=>{const d=$('#bPenAmt');if(d){const c=calc();d.placeholder=c.u>0&&c.amt>0?String(Math.round(c.amt)):''}};penPh();
+  if($('#bPenAmt'))$('#bPenAmt').addEventListener('input',e=>{B.penAmt=e.target.value});['bUnits','bPrice','bFees'].forEach(id=>$('#'+id)?.addEventListener('input',penPh));
+  if($('#bPen'))$('#bPen').onchange=e=>{B.pen=e.target.checked;$('#bPenBox').hidden=!B.pen};
   if(sell)$('#bAll').onclick=()=>{B.units=String(h.shares).replace('.',',');$('#bUnits').value=B.units;prev()};
   prev();$('#bCancel').onclick=closeBuy;
   $('#bForm').addEventListener('submit',async e=>{e.preventDefault();const c=calc();
    if(!c.valid){$('#bErr').className='small msg-bad';$('#bErr').textContent=c.tooMany?`You can sell at most ${fu(h.shares)} units.`:'Enter the units and a price above zero.';return}
    $('#bErr').className='small';$('#bErr').textContent='Checking with your sheet…';
    try{const dep=depCol(h)&&B.dep?{column:depCol(h),amount:depAmount(c)}:null;B.depReq=dep;
-   B.plan=await postFeed({action:B.side,ticker:h.ticker,units:c.u,amountNOK:Math.round(c.amt*100)/100,deposit:dep,dryRun:true});B.c=c;B.step='review';drawBuy()}
+   const pen=penFund(h)&&!c.sell&&B.pen?{amount:penAmount(c)}:null;B.penReq=pen;
+   B.plan=await postFeed({action:B.side,ticker:h.ticker,units:c.u,amountNOK:Math.round(c.amt*100)/100,deposit:dep,pension:pen,dryRun:true});B.c=c;B.step='review';drawBuy()}
    catch(x){$('#bErr').className='small msg-bad';$('#bErr').textContent='Couldn’t prepare it: '+x.message}});}
  else if(B.step==='review'){const s=B.plan.summary,c=B.c;
   const top=sell?`<div><span>Units</span><b>${esc(fu(s.oldShares))} → ${esc(fu(s.newShares))}</b></div><div><span>Avg cost (GAV)</span><b>${esc(f2(s.oldGav))} <span style="font-weight:400;color:var(--ink2)">unchanged</span></b></div>
      <div><span>You get</span><b>${esc(money(s.amountNOK))}</b></div><div><span>Realised gain</span><b class="${cls(s.realised)}">${esc(money(s.realised,'NOK',true))}</b></div>`
    :`<div><span>Units</span><b>${esc(fu(s.oldShares))} → ${esc(fu(s.newShares))}</b></div><div><span>Avg cost (GAV)</span><b>${esc(f2(s.oldGav))} → ${esc(f2(s.newGav))}</b></div>
      <div style="grid-column:1/-1"><span>Cost</span><b>${esc(money(s.amountNOK))} <span style="font-weight:400;color:var(--ink2)">· ${esc(f2(s.amountNOK/s.units))} kr per unit incl. fees</span></b></div>`;
-  const dp=s.deposit;b.innerHTML=now+`<div class="bprev" style="grid-template-columns:repeat(2,minmax(0,1fr))">${top}${dp?`<div style="grid-column:1/-1"><span>${esc(dp.column)} this quarter</span><b>${esc(money(dp.before))} → ${esc(money(dp.after))}</b></div>`:''}${devNote(c,h)}</div>
+  const dp=s.deposit;b.innerHTML=now+`<div class="bprev" style="grid-template-columns:repeat(2,minmax(0,1fr))">${top}${dp?`<div style="grid-column:1/-1"><span>${esc(dp.column)} this quarter</span><b>${esc(money(dp.before))} → ${esc(money(dp.after))}</b></div>`:''}${s.pension?`<div><span>Telia units</span><b>${esc(fu(s.pension.factorBefore))} → ${esc(fu(s.pension.factorAfter))}</b></div>${ok(s.pension.yAfter)?`<div><span>Telia invested this year</span><b>${esc(money(s.pension.yBefore))} → ${esc(money(s.pension.yAfter))}</b></div>`:''}`:''}${devNote(c,h)}</div>
    <p class="small muted" style="margin:14px 0 0">These cells in your sheet will change:</p>
    <ul class="chg-list">${B.plan.changes.map(ch=>`<li><b>${esc(ch.sheet)}!${esc(ch.a1)}</b> <span class="muted">· ${esc(ch.note)}</span><br><code>${esc(exprOf(ch.before))}</code> → <code>${esc(exprOf(ch.after))}</code></li>`).join('')}</ul>
    <p class="small" id="bErr" role="alert" style="margin:10px 0 0"></p>
    <div style="display:flex;gap:10px;margin-top:14px"><button class="btn pri" type="button" id="bGo">Confirm ${sell?'sale':'buy'}</button><button class="btn" type="button" id="bBack">Back</button></div>`;
   $('#bBack').onclick=()=>{B.step='form';drawBuy()};
   $('#bGo').onclick=async()=>{const g=$('#bGo');g.disabled=true;g.textContent='Saving…';
-   try{B.res=await postFeed({action:B.side,ticker:h.ticker,units:c.u,amountNOK:Math.round(c.amt*100)/100,deposit:B.depReq});B.step='done';drawBuy();fetchFeed(true)}
+   try{B.res=await postFeed({action:B.side,ticker:h.ticker,units:c.u,amountNOK:Math.round(c.amt*100)/100,deposit:B.depReq,pension:B.penReq});B.step='done';drawBuy();fetchFeed(true)}
    catch(x){g.disabled=false;g.textContent='Confirm '+(sell?'sale':'buy');$('#bErr').className='small msg-bad';$('#bErr').textContent='Not saved: '+x.message}};}
  else{const s=B.res.summary;
   b.innerHTML=`<p style="margin:4px 0 0">Saved to your sheet: ${sell?'sold':'bought'} <b>${esc(fu(s.units))} units</b> for ${esc(money(s.amountNOK))}.</p>
-   <div class="bprev"><div><span>Units now</span><b>${esc(fu(s.newShares))}</b></div>${sell?`<div><span>Realised gain</span><b class="${cls(s.realised)}">${esc(money(s.realised,'NOK',true))}</b></div>`:`<div><span>Avg cost now</span><b>${esc(f2(s.newGav))} kr</b></div>`}${s.deposit?`<div><span>${esc(s.deposit.column)}</span><b>${esc(money(s.deposit.after))}</b></div>`:'<div><span>Logged in</span><b>App_Log</b></div>'}</div>
+   <div class="bprev"><div><span>Units now</span><b>${esc(fu(s.newShares))}</b></div>${sell?`<div><span>Realised gain</span><b class="${cls(s.realised)}">${esc(money(s.realised,'NOK',true))}</b></div>`:`<div><span>Avg cost now</span><b>${esc(f2(s.newGav))} kr</b></div>`}${s.pension?`<div><span>Telia units</span><b>${esc(fu(s.pension.factorAfter))}</b></div>`:s.deposit?`<div><span>${esc(s.deposit.column)}</span><b>${esc(money(s.deposit.after))}</b></div>`:'<div><span>Logged in</span><b>App_Log</b></div>'}</div>
    <p class="small" id="bErr" role="status" style="margin:10px 0 0"></p>
    <div style="display:flex;gap:10px;margin-top:14px"><button class="btn pri" type="button" id="bDone">Done</button><button class="btn" type="button" id="bUndo">Undo this ${sell?'sale':'buy'}</button></div>`;
   $('#bDone').onclick=closeBuy;

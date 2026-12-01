@@ -383,6 +383,9 @@ function yearEndRollover() { yeRun_(false); }
 function testYearEndOnCopy() {
   const name = SpreadsheetApp.getActiveSpreadsheet().getName();
   if (!/^(copy of|kopi av)/i.test(name)) throw new Error('Only for a copy (its name must start with "Copy of"). This is "' + name + '".');
+  // the real sheet has the year-end schedule (setupYearEnd); a fresh copy never does – triggers aren't copied
+  if (ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'yearEndRollover'; }))
+    throw new Error('This spreadsheet has the year-end schedule, so it looks like the real one, not a test copy. Nothing was changed.');
   yeRun_(true);
 }
 

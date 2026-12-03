@@ -150,6 +150,17 @@ body.locked{overflow:hidden}body.locked>nav,body.locked>header,body.locked>main>
 .bprev{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px;padding:14px;border-radius:12px;background:var(--panel)}.bprev b{display:block;font-size:17px;white-space:nowrap}.bprev span{font-size:12px;color:var(--ink2)}
 .chg-list{list-style:none;margin:10px 0 0;padding:0;font-size:14px}.chg-list li{padding:8px 0;border-bottom:1px solid var(--rule)}.chg-list code{font-size:13px;overflow-wrap:anywhere}
 .row2{display:flex;gap:10px;align-items:center}.row2 .fi{flex:1}
+.calc-strip{position:sticky;top:var(--toph,60px);z-index:3;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px -6px 0;padding:8px 6px;border-radius:12px;background:var(--panel);box-shadow:0 1px 0 var(--rule)}.calc-strip div{text-align:center;min-width:0}.calc-strip span{display:block;font-size:11px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.calc-strip b{display:block;font-size:15px}.calc-strip i{display:block;font-style:normal;font-size:11px;font-weight:600}
+.calc-top{display:flex;justify-content:space-between;align-items:center;gap:12px}.calc-top b{display:block;font-size:22px}
+.calc-list{list-style:none;margin:12px 0 0;padding:0}.calc-list>li{border-top:1px solid var(--rule)}
+.calc-row{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 0;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.calc-row .nm{flex:1;min-width:0}.calc-row .nm b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.calc-row .nm span{font-size:12px;color:var(--ink2)}
+.calc-row .vl{text-align:right;white-space:nowrap}.calc-row .vl b{display:block;font-size:15px}.calc-row .vl span{font-size:12px}
+.calc-row .chev{transition:transform .2s}.calc-row[aria-expanded=true] .chev{transform:rotate(180deg)}
+.calc-sl{padding:4px 0 14px}.calc-sl input[type=range]{width:100%;height:36px;accent-color:var(--c4)}
+.calc-sl .lim{display:flex;justify-content:space-between;font-size:12px;color:var(--ink2)}
+.calc-sl .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.calc-sl .btns .btn{min-height:36px;padding:0 12px;font-size:13px}
+.bv .dl{display:block;font-size:11px;font-weight:600}.bv .dl.up{color:var(--up)}.bv .dl.down{color:var(--down)}.bv .dl.z{color:var(--ink2);font-weight:400}
 .plan-t{width:100%;table-layout:fixed;border-collapse:collapse;margin-top:14px;font-size:15px}.plan-t th{text-align:left;font-size:12px;font-weight:600;color:var(--ink2);padding:0 8px 6px 0}.plan-t td{padding:10px 8px 10px 0;border-top:1px solid var(--rule);vertical-align:middle}.plan-t td.n,.plan-t th.n{text-align:right;white-space:nowrap}
 .plan-t select{font:inherit;font-size:15px;min-height:40px;max-width:100%;padding:0 8px;border-radius:10px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);width:100%;text-overflow:ellipsis}
 .plan-t th.n,.plan-t td.n{width:110px}.plan-t th.hm,.plan-t td.hm{width:120px}.plan-t .bc{width:130px}
@@ -278,6 +289,19 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
  <div class="legend" id="fireLegend"></div>
  <div class="fig" id="fireFig" style="min-height:260px"><svg role="img" aria-label="FI progress by month"></svg><div class="tip"></div></div>
 </div></section>
+
+<section id="calculator" class="band" hidden><div class="wrap">
+ <div class="st" style="--l:var(--c4)"><i></i><div><h2>Calculator</h2><p>Try moving money between your ETFs and see how your exposure changes. Nothing is saved to your sheet.</p></div></div>
+ <div class="card" id="calcCard">
+  <div class="calc-top"><div><span class="small muted">Net change</span><b id="calcNet">0 kr</b></div><button type="button" class="btn" id="calcReset" disabled>Reset</button></div>
+  <div class="calc-strip" id="calcStrip" aria-live="polite"></div>
+  <ul class="calc-list" id="calcList"></ul>
+  <p class="small muted" id="calcNote" style="margin:12px 0 0"></p>
+ </div>
+ <h3 style="margin-top:clamp(28px,4vw,44px)">Where the money would be exposed</h3>
+ <p class="muted small" style="margin:4px 0 14px">Look-through exposure of your stock holdings with your changes. The small number shows the change from today.</p>
+ <div class="grid3" id="calcGrid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))"></div>
+</div></section>
 <section id="setup" class="band" hidden><div class="wrap" style="max-width:680px">
  <div class="st" style="--l:var(--ink2)"><i></i><div><h2>Connect your sheet</h2><p>The app reads your numbers from a small private script in your Google Sheet. Paste the script's web app URL and key. They're stored only on this device.</p></div></div>
  <form id="feedForm" class="card" autocomplete="off">
@@ -334,7 +358,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 {
 const BUILD='pages', SID='', SERVER='Google Sheets';
 let MODE='snapshot',feedErr='',feedAt=null;
-const R={hold:'Homeassistant!A1:L80',assets:'Homeassistant_Assets!A1:C30',nw:'Homeassistant_NW!A1:E10',priv:'Homeassistant_Private!A1:F15',countries:'Homeassistant_Countries!A1:C150',regions:'Homeassistant_Regions!A1:B20',group:'Homeassistant_Assetgroup!A1:B20',profit:'Homeassistant_Profit!A1:D200',alloc:'Asset_Allocation!A1:K120',year:'Current_Year!A1:R400',overview:'Overview!A60:Q300',pension:'Historical_Innskuddspensjon!A1:P200',hps:'Historical_Private_Stocks!A1:J300'};
+const R={hold:'Homeassistant!A1:L80',assets:'Homeassistant_Assets!A1:C30',nw:'Homeassistant_NW!A1:E10',priv:'Homeassistant_Private!A1:F15',countries:'Homeassistant_Countries!A1:C150',regions:'Homeassistant_Regions!A1:B20',group:'Homeassistant_Assetgroup!A1:B20',profit:'Homeassistant_Profit!A1:D200',alloc:'Asset_Allocation!A1:K120',year:'Current_Year!A1:R400',overview:'Overview!A60:Q300',pension:'Historical_Innskuddspensjon!A1:P200',hps:'Historical_Private_Stocks!A1:J300',xc:'Regions!A1:Z400',xi:'Industries!A1:Z200'};
 const SNAP_DATE='29 Nov 2026';
 const raw=JSON.parse(document.getElementById('snap').textContent);
 const live=new Set(),want=new Map(Object.entries(R)); let stamp=null, mcp=null;
@@ -411,6 +435,14 @@ function M(){
  m.industries=col(3,4);m.providers=col(12,13);
  m.countries=rowsOf('countries').slice(1).filter(r=>t0(r)).map(r=>({name:t0(r),v:num(r[2])})).filter(x=>ok(x.v)&&x.v>0);
  m.regions=rowsOf('regions').slice(1).filter(r=>t0(r)).map(r=>({name:t0(r),v:num(r[1])})).filter(x=>ok(x.v));
+ // per-fund look-through (Regions and Industries tabs: blocks of "fund name" + rows of name / %)
+ const xblocks=(grid,first)=>{const out=[];for(let i=0;i<grid.length-1;i++){const row=grid[i]||[];for(let j=0;j<row.length;j++){const c=String(row[j]??'').trim();
+   if(!c||c===first||String(grid[i+1]?.[j]??'').trim()!==first)continue;const tk=String(row[j+1]??'').trim(),w={};
+   for(let k=i+1;k<grid.length;k++){const n=String(grid[k]?.[j]??'').trim(),v=num(grid[k]?.[j+1]);
+    if(!n){if(String(grid[k+1]?.[j]??'').trim()&&k>i+1&&String(grid[k+1]?.[j]??'').trim()!==first&&!ok(num(grid[k]?.[j+1])))continue;break}
+    if(ok(v))w[n]=(w[n]||0)+v}
+   out.push({name:c,ticker:/^[A-Z0-9]{3,6}$/.test(tk)?tk:'',w})}}return out};
+ m.xc=xblocks(rowsOf('xc'),'USA');m.xi=xblocks(rowsOf('xi'),'Technology');
  // history
  // quarter-end dates come as 31/12/2021 or 3/31/2021: the part above 12 is the day
  const ym=d=>{const p=String(d).trim().split(/[\/.\-]/).map(Number);if(p.length<3)return null;let [a,b,c]=p;if(c<100)c+=2000;const mo=a>12?b:b>12?a:b;return mo>=1&&mo<=12&&c>1900?{y:c,mo}:null};
@@ -698,6 +730,65 @@ function renderPlan(){const out=$('#planOut');if(!out)return;
  if(a)a.addEventListener('input',()=>{PL.amt=a.value;plSave();clearTimeout(tm);tm=setTimeout(renderPlan,250)});
  if(f)f.onchange=()=>{PL.funds=f.checked;plSave();renderPlan()};
  if($('#planX'))$('#planX').onclick=closePlan;}
+/* ---------- calculator: what-if sliders per ETF -> countries, regions, industries (nothing is saved) ---------- */
+const XSTOP=/^(ucits|etf|acc|usd|dist|fund)$/,xnorm=t=>String(t).toLowerCase().replace(/[^a-z0-9]/g,''),xtok=t=>new Set(String(t).toLowerCase().match(/[a-z0-9]+/g)?.filter(w=>!XSTOP.test(w))||[]);
+function xmatch(h,bl){const n=xnorm(h.name),tk=xtok(h.name);
+ return bl.find(b=>xnorm(b.name)===n)||bl.find(b=>b.ticker&&b.ticker===h.ticker)||bl.find(b=>{const bt=xtok(b.name);return [...tk].every(w=>bt.has(w))})
+  ||(/nordea index \d+/i.test(h.name)?bl.find(b=>/nordea liv index/i.test(b.name)):null)||null}
+const XEU=new Set(['UK','France','Switzerland','Germany','Ireland','Netherland','Netherlands','Sweden','Spain','Italy','Denmark','Finland','Belgium','Norway','Austria','Portugal']);
+const XEM=new Set(['Poland','South Korea','China','Taiwan','India','Brazil','South Africa','Mexico','Malaysia','Thailand','Indonesia','Turkey','Greece','Chile','Philippines','Hungary','Peru','Colombia','Saudi Arabia','UAE','Qatar','Kwait','Kuwait','Czech','Czech Republic']);
+const xregion=c=>c==='USA'?'USA':XEU.has(c)?'Europe':XEM.has(c)?'Emerging':/^others?$/i.test(c)?'Other':'Dev ex US EU';
+let CALC={d:{},open:null};
+// the stock part of a fund: "Nordea Index 90" is 90 % stocks, everything else 100 %
+const xstock=h=>{const mm=h.name.match(/index (\d{2,3})\b/i);return mm&&+mm[1]<=100&&!/^index 100$/i.test(mm[0])?+mm[1]/100:1};
+function calcFunds(){return m.hold.filter(h=>h.grp!=='Pension'&&ok(h.value)&&xmatch(h,m.xc||[])).map(h=>({h,c:xmatch(h,m.xc),i:xmatch(h,m.xi||[]),etf:h.cur==='E'}))}
+function calcExpo(funds,delta){const acc={c:{},r:{},i:{}};let tc=0,ti=0;
+ for(const f of funds){const v=Math.max(0,(f.h.value+(delta[f.h.ticker]||0)))*xstock(f.h);if(!(v>0))continue;
+  tc+=v;for(const [k,x] of Object.entries(f.c.w)){acc.c[k]=(acc.c[k]||0)+v*x/100;const r=xregion(k);acc.r[r]=(acc.r[r]||0)+v*x/100}
+  if(f.i){ti+=v;for(const [k,x] of Object.entries(f.i.w))acc.i[k]=(acc.i[k]||0)+v*x/100}}
+ const pc=(o,t)=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,t>0?v/t*100:0]));
+ const ro=Object.entries(acc.r).filter(([k])=>k!=='Other').reduce((a,[,v])=>a+v,0);delete acc.r.Other; // regions without the unknown rest, like the Allocation page
+ const c=pc(acc.c,tc),r=pc(acc.r,ro),i=pc(acc.i,ti);
+ for(const o of [c,i])for(const k of Object.keys(o))if(/^others?$/i.test(k)){o.Other=(o.Other||0)+(k==='Other'?0:o[k]);if(k!=='Other')delete o[k]}
+ return {c,r,i}}
+function xbars(now,base,{limit=0}={}){let it=Object.entries(now).map(([name,v])=>({name,v,d:v-(base[name]||0)})).filter(x=>x.v>0.005||Math.abs(x.d)>0.005).sort((a,b)=>b.v-a.v);
+ if(limit&&it.length>limit){const rest=it.slice(limit);it=it.slice(0,limit);it.push({name:'Other countries',v:rest.reduce((a,x)=>a+x.v,0),d:rest.reduce((a,x)=>a+x.d,0)})}
+ const mx=Math.max(...it.map(x=>x.v),1);
+ return {items:it,html:it.map((x,k)=>{const dd=Math.abs(x.d)<0.05?'<span class="dl z">±0,0</span>':`<span class="dl ${x.d>0?'up':'down'}">${x.d>0?'+':'−'}${esc(NB(Math.abs(x.d),1,1))}</span>`;
+  return `<div class="br" style="--k:${k}"><span class="bn" title="${esc(x.name)}">${esc(x.name)}</span><span class="bt"><i style="width:${Math.min(100,x.v/mx*100).toFixed(2)}%;background:var(--c4)"></i></span><span class="bv">${esc(pct(x.v,1,false))}${dd}</span></div>`}).join('')||'<p class="muted">No data</p>'}}
+function calcStep(v){return v>=200000?1000:500}
+function renderCalcList(){const funds=calcFunds(),ul=$('#calcList');if(!ul)return funds;
+ const etfs=funds.filter(f=>f.etf).sort((a,b)=>b.h.value-a.h.value);
+ ul.innerHTML=etfs.map(f=>{const h=f.h,d=CALC.d[h.ticker]||0,open=CALC.open===h.ticker,mx=Math.max(50000,Math.ceil(h.value/10000)*10000),mn=-Math.floor(h.value/calcStep(h.value))*calcStep(h.value);
+  return `<li><button type="button" class="calc-row" data-t="${esc(h.ticker)}" aria-expanded="${open}"><div class="nm"><b>${esc(h.name)}</b><span>${esc(h.ticker)} · today ${esc(money(h.value))}</span></div>
+   <div class="vl"><b>${esc(money(h.value+d))}</b><span class="${d>0?'up':d<0?'down':'muted'}">${d?esc(money(d,'NOK',true)):'no change'}</span></div>
+   <svg class="chev" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+   ${open?`<div class="calc-sl"><input type="range" min="${mn}" max="${mx}" step="${calcStep(h.value)}" value="${d}" data-t="${esc(h.ticker)}" aria-label="Add or remove money in ${esc(h.name)}">
+    <div class="lim"><span>${esc(money(mn))}</span><span>+${esc(money(mx))}</span></div>
+    <div class="btns"><button type="button" class="btn" data-adj="-1000" data-t="${esc(h.ticker)}">−1 000</button><button type="button" class="btn" data-adj="1000" data-t="${esc(h.ticker)}">+1 000</button><button type="button" class="btn" data-adj="0" data-t="${esc(h.ticker)}">Set to 0</button></div></div>`:''}</li>`}).join('')||'<li class="muted" style="padding:12px 0">No ETFs with exposure data found.</li>';
+ const others=funds.filter(f=>!f.etf).map(f=>f.h.name);
+ $('#calcNote').textContent=(others.length?'Also counted, unchanged: '+others.join(', ')+'. ':'')+'Exposure data from the Regions and Industries tabs.';
+ return funds}
+function renderCalcExpo(funds){const g=$('#calcGrid');if(!g)return;funds=funds||calcFunds();
+ const base=calcExpo(funds,{}),now=calcExpo(funds,CALC.d);
+ const net=Object.values(CALC.d).reduce((a,b)=>a+b,0);$('#calcNet').textContent=money(net,'NOK',true);$('#calcNet').className=net>0?'up':net<0?'down':'';$('#calcReset').disabled=!Object.values(CALC.d).some(v=>v);
+ const RO=['USA','Europe','Dev ex US EU','Emerging'];const rN={},rB={};for(const k of RO){if(now.r[k]>0.005||base.r[k]>0.005){rN[k]=now.r[k]||0;rB[k]=base.r[k]||0}}
+ const card=(t,b,all)=>{const id='cx'+t.replace(/\W/g,'');return `<div class="card slidecard"><div class="exh"><h3>${esc(t)}</h3><div class="exnav"><button type="button" data-dir="-1" aria-label="Show list" disabled>${slideArrow(0)}</button><span class="dots" aria-hidden="true"><i class="on"></i><i></i></span><button type="button" data-dir="1" aria-label="Show chart">${slideArrow(1)}</button></div></div>
+   <div class="exs" id="${id}" tabindex="0" aria-label="${esc(t)}: list and chart"><div class="exslide">${b.html}</div><div class="exslide">${donut(all)}</div></div></div>`};
+ const keep=[...g.querySelectorAll('.exs')].map(x=>x.scrollLeft);
+ const sd=d=>Math.abs(d)<0.05?'<i class="muted">±0,0</i>':`<i class="${d>0?'up':'down'}">${d>0?'+':'−'}${esc(NB(Math.abs(d),1,1))}</i>`;
+ $('#calcStrip').innerHTML=Object.keys(rN).map(k=>`<div><span>${esc(k==='Dev ex US EU'?'Dev ex US/EU':k)}</span><b>${esc(pct(rN[k],1,false))}</b>${sd(rN[k]-rB[k])}</div>`).join('');
+ const rb=xbars(rN,rB),cb=xbars(now.c,base.c,{limit:10}),ib=xbars(now.i,base.i);
+ g.innerHTML=card('Regions',rb,rb.items)+card('Countries',cb,Object.entries(now.c).map(([name,v])=>({name,v})))+card('Industries',ib,ib.items);
+ wireSlides(g);g.querySelectorAll('.exs').forEach((x,i)=>{if(keep[i])x.scrollLeft=keep[i]})}
+function renderCalc(){if(!$('#calcGrid'))return;const tp=document.querySelector('.top');if(tp)document.documentElement.style.setProperty('--toph',tp.offsetHeight+'px');const f=renderCalcList();renderCalcExpo(f)}
+{const ul=$('#calcList');let raf;
+ if(ul){ul.addEventListener('click',e=>{const r=e.target.closest('.calc-row');if(r){CALC.open=CALC.open===r.dataset.t?null:r.dataset.t;renderCalcList();return}
+   const b=e.target.closest('[data-adj]');if(b){const t=b.dataset.t,a=+b.dataset.adj,h=m.hold.find(x=>x.ticker===t);let v=a===0?0:(CALC.d[t]||0)+a;v=Math.max(-h.value,v);CALC.d[t]=v;renderCalcList();renderCalcExpo()}});
+  ul.addEventListener('input',e=>{const sl=e.target.closest('input[type=range]');if(!sl)return;const t=sl.dataset.t,v=+sl.value;CALC.d[t]=v;
+   const row=sl.closest('li').querySelector('.calc-row .vl'),h=m.hold.find(x=>x.ticker===t);row.innerHTML=`<b>${esc(money(h.value+v))}</b><span class="${v>0?'up':v<0?'down':'muted'}">${v?esc(money(v,'NOK',true)):'no change'}</span>`;
+   cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>renderCalcExpo())})}
+ const rs=$('#calcReset');if(rs)rs.onclick=()=>{CALC.d={};renderCalcList();renderCalcExpo()}}
 function renderAlloc(){
  let worst=null;
  $('#allocGrid').innerHTML=m.alloc.map(sec=>{const tot=sec.total?.now;
@@ -802,7 +893,7 @@ function renderStatus(){
 }
 function render(){try{m=M()}catch(e){console.error(e);return}
  try{renderBasket()}catch(e){}
- for(const f of [renderHero,renderOverview,renderPort,renderHoldings,renderAlloc,renderHist,renderFire])try{f()}catch(e){console.error(f.name,e)}
+ for(const f of [renderHero,renderOverview,renderPort,renderHoldings,renderAlloc,renderHist,renderFire,renderCalc])try{f()}catch(e){console.error(f.name,e)}
  renderStatus()}
 let shownAt=Date.now();
 const quiet=()=>{if(Date.now()-shownAt>4000)document.documentElement.classList.add('noanim')};
@@ -1122,7 +1213,7 @@ $('#bkOpen').onclick=openBasket;$('#bkClr').onclick=()=>{BASKET=[];renderBasket(
 if(BUILD==='pages'){MODE='none';if(pinOn())showLock('unlock');else if(cfgGet()){startFeed();if(!LS.get('nw-pinasked'))setTimeout(()=>{if(!pinOn()&&cfgGet())showLock('set1',{canSkip:true,onDone:()=>renderSec()})},600)}}
 renderSec();
 render();
-const PAGES=[['overview','Overview','Net worth and what it\u2019s made of','--c1'],['investments','Investments','Return vs money paid in','--c5'],['holdings','Holdings','Every fund, gain and fee','--c2'],['allocation','Allocation','Targets, rebalancing, exposure','--c3'],['history','History','Paid in vs value over time','--c4'],['fire','FIRE','Road to financial independence','--ink']];
+const PAGES=[['overview','Overview','Net worth and what it\u2019s made of','--c1'],['investments','Investments','Return vs money paid in','--c5'],['holdings','Holdings','Every fund, gain and fee','--c2'],['allocation','Allocation','Targets, rebalancing, exposure','--c3'],['history','History','Paid in vs value over time','--c4'],['fire','FIRE','Road to financial independence','--ink'],['calculator','Calculator','What if you move money between ETFs','--c4']];
 const drawer=$('#drawer'),scrim=$('#scrim'),mb=$('#menuBtn');
 $('#menu').innerHTML=PAGES.map(([id,t,sub,c])=>`<li><a href="#${id}" style="--l:var(${c})"><i></i><span>${t}<small>${sub}</small></span></a></li>`).join('');
 const openM=o=>{drawer.classList.toggle('on',o);scrim.classList.toggle('on',o);mb.setAttribute('aria-expanded',o);if(o)drawer.querySelector('[aria-current=page]')?.focus();else if(document.activeElement&&drawer.contains(document.activeElement))mb.focus()};

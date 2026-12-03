@@ -277,7 +277,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 </div></section>
 
 <section id="history" class="band"><div class="wrap">
- <div class="seg" role="group" aria-label="Account" id="histSeg" style="margin-bottom:10px"></div>
+ <select class="fi" id="histSeg" aria-label="Account" style="max-width:280px;margin-bottom:12px"></select>
  <div class="legend" id="histLegend"></div>
  <div class="fig" id="histFig"><svg role="img" aria-label="Invested vs value over time"></svg><div class="tip"></div></div>
  <div class="kpis" id="histKpis" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))"></div>
@@ -484,6 +484,11 @@ function M(){
   m.incAll=[...hist,...mon];m.incHist=hist.length;m.incTabs=S.map(x=>x.name);m.incMonFrom=mon.length?mon[0]:null}
  m.profit=rowsOf('profit').slice(1).filter(r=>t0(r)&&ok(num(r[3]))).map(r=>({d:t0(r),profit:num(r[1]),inv:num(r[2]),val:num(r[3])}));
  m.pension=rowsOf('pension').slice(1).filter(r=>t0(r)&&ok(num(r[11]))).map(r=>({d:t0(r),val:num(r[11]),inv:num(r[13]),profit:num(r[15])}));
+ {const jr=raw['H:Historical_Innskuddspensjon_Jannicke']||[],h=(jr[0]||[]).map(c=>String(c).trim().toLowerCase()),c=(n,d)=>{const i=h.indexOf(n);return i<0?d:i};
+  const cv=c('value',1),ci=c('tot invested',3),cp=c('tot profit',5);
+  let j=jr.slice(1).filter(r=>t0(r)&&ok(num(r[cv]))).map(r=>({d:t0(r),val:num(r[cv]),inv:num(r[ci]),profit:num(r[cp])}));
+  while(j.length>1&&!j[0].val&&!j[0].inv)j.shift(); // skip the empty years before it started
+  m.pensionJ=j}
  // FIRE (NOK block is the second occurrence)
  m.fire={fi:num(cell('Progress (FI%)',1)),fiEur:num(cell('Progress (FI%)',0)),fu:num(cell('FU Number',1)),spend:num(cell('Current Yearly Expenditure',1)),
   wr:num(cell('Desired WR',1)),date:String(cell('Fire Date')??'').trim(),left:num(cell('Months Left')),curWr:num(cell('Current WR (Real)')),
@@ -845,9 +850,10 @@ function wireSlides(root){
   [...ps,...lis].forEach(el=>{el.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')hl(+el.dataset.i)});el.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hl(null)});el.addEventListener('click',()=>hl(dn.classList.contains('hl')&&el.classList.contains('on')?null:+el.dataset.i))});
  })}
 function renderHist(){
- const opts={'Investment account':'priv','Pension (innskudd)':'pen'},names=Object.keys(opts);
- seg($('#histSeg'),names,names.find(k=>opts[k]===st.hist)||names[0],k=>{st.hist=opts[k];save();renderHist()});
- const d=st.hist==='pen'?m.pension:m.profit,last=d[d.length-1];
+ const opts=[['priv','Investment account'],['pen','Pension (Emanuele)'],['penJ','Pension (Jannicke)']].filter(([k])=>k!=='penJ'||m.pensionJ?.length);
+ if(!opts.some(([k])=>k===st.hist))st.hist='priv';
+ const sel=$('#histSeg');sel.innerHTML=opts.map(([k,n])=>`<option value="${k}"${k===st.hist?' selected':''}>${esc(n)}</option>`).join('');sel.onchange=()=>{st.hist=sel.value;save();renderHist()};
+ const d=st.hist==='pen'?m.pension:st.hist==='penJ'?m.pensionJ:m.profit,last=d[d.length-1];
  $('#histLegend').innerHTML=`<span><i style="--c:var(--c4)"></i>Value</span><span><i class="d" style="--c:var(--ink2)"></i>Paid in</span>`;
  lineChart('histFig',{labels:d.map(x=>x.d),zero:true,series:[{name:'Value',color:'--c4',values:d.map(x=>x.val),area:true},{name:'Paid in',color:'--ink2',values:d.map(x=>x.inv),dash:true,w:2}],
   fmt:v=>money(v),tick:v=>shortN(v),extra:i=>`<div>Profit: <b>${esc(money(d[i].profit,'NOK',true))}</b></div>`});

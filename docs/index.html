@@ -67,7 +67,7 @@ section[hidden]{display:none}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-areas:'a c' 's c';grid-template-rows:auto 1fr;align-items:start;column-gap:clamp(20px,3vw,44px);row-gap:0}.pf{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,44px)}.ha{grid-area:a}.hs{grid-area:s}.hk{grid-area:k}.hc{grid-area:c}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 20px;margin-top:22px}
-.kpi .v{font-size:clamp(22px,2.4vw,28px);font-weight:800;white-space:nowrap}
+.kpi .v{font-size:clamp(22px,2.4vw,28px);font-weight:800;white-space:nowrap}#rangeKpis .v{font-size:clamp(17px,4.6vw,28px)}
 .kpi .l{font-size:13px;color:var(--ink2)}
 .big{font-size:clamp(40px,6vw,64px);font-weight:800;line-height:1;white-space:nowrap;margin-top:18px}
 .chg{font-weight:600;margin-top:8px}
@@ -215,7 +215,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
   <div class="chg" id="heroChg"></div>
  </div>
  <div class="hs">
-  <div class="kpis" id="rangeKpis" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-top:28px"></div>
+  <div class="kpis" id="rangeKpis" style="grid-template-columns:repeat(3,auto);justify-content:space-between;gap:18px 16px;margin-top:28px"></div>
   <details class="stats" id="statsBox"><summary><span>Stats</span><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
    <div class="kpis" id="statsKpis" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:4px"></div></details>
  </div>

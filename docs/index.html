@@ -150,7 +150,7 @@ body.locked{overflow:hidden}body.locked>nav,body.locked>header,body.locked>main>
 .bprev{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px;padding:14px;border-radius:12px;background:var(--panel)}.bprev b{display:block;font-size:17px;white-space:nowrap}.bprev span{font-size:12px;color:var(--ink2)}
 .chg-list{list-style:none;margin:10px 0 0;padding:0;font-size:14px}.chg-list li{padding:8px 0;border-bottom:1px solid var(--rule)}.chg-list code{font-size:13px;overflow-wrap:anywhere}
 .row2{display:flex;gap:10px;align-items:center}.row2 .fi{flex:1}
-.privBtn .ec{display:none}html.priv .privBtn .eo{display:none}html.priv .privBtn .ec{display:block}.eyebar{padding:8px max(5vw,16px) 0}.eyebar .wrap{display:flex;justify-content:flex-end}main>.band{padding-top:clamp(4px,1.6vw,24px)}
+.privBtn .ec{display:none}html.priv .privBtn .eo{display:none}html.priv .privBtn .ec{display:block}main{position:relative}.eyebar{position:absolute;top:0;left:0;right:0;z-index:2;padding:8px max(5vw,16px) 0;pointer-events:none}.eyebar .wrap{display:flex;justify-content:flex-end}.eyebar .privBtn{pointer-events:auto}main .st{padding-right:52px}:root{--eyegap:max(0px,calc(60px - clamp(28px,4vw,56px)))}
 html.priv :is(.big,.chg,.kpi b,.kpi .v,.bv,.vl,.bprev b,.dleg b,.calc-top b,.calc-strip b,.calc-strip i,#holdTbl td:not(:first-child),#holdTbl tfoot td,.plan-t td.n,.tip,svg text,.act,.calc-row .nm span,.calc-sl .lim,#fireSub,#fireTitle,#holdTitle,#holdGain,#holdSub,#allocGrid .card>p,#allocGrid span[style*="nowrap"],#histTitle,#pParts td:not(:first-child),.bk-list .small,#bkTxt,.fig b,.fig span,.legend b){filter:blur(7px);transition:filter .15s}
 html.priv svg:not(.eo):not(.ec):not([aria-hidden=true]) :is(path,polyline,circle,rect,line){}
 .calc-strip{position:sticky;top:var(--toph,60px);z-index:3;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px -6px 0;padding:8px 6px;border-radius:12px;background:var(--panel);box-shadow:0 1px 0 var(--rule)}.calc-strip div{text-align:center;min-width:0}.calc-strip span{display:block;font-size:11px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.calc-strip b{display:block;font-size:15px}.calc-strip i{display:block;font-style:normal;font-size:11px;font-weight:600}
@@ -277,7 +277,6 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 </div></section>
 
 <section id="history" class="band"><div class="wrap">
- <div class="st" style="--l:var(--c4)"><i></i><div><h2 id="histTitle">History</h2><p>Money paid in vs what it's worth now, quarter by quarter.</p></div></div>
  <div class="seg" role="group" aria-label="Account" id="histSeg" style="margin-bottom:10px"></div>
  <div class="legend" id="histLegend"></div>
  <div class="fig" id="histFig"><svg role="img" aria-label="Invested vs value over time"></svg><div class="tip"></div></div>
@@ -285,8 +284,8 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 </div></section>
 
 <section id="fire" class="band"><div class="wrap">
- <div class="st" style="--l:var(--ink)"><i></i><div><h2 id="fireTitle">FIRE</h2><p id="fireSub"></p></div></div>
- <div class="metro" id="metro"><svg role="img" aria-label="Progress towards financial independence" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible"></svg></div>
+ <div class="metro" id="metro" style="margin-top:var(--eyegap)"><svg role="img" aria-label="Progress towards financial independence" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible"></svg></div>
+ <h2 id="fireTitle" style="margin-top:clamp(18px,3vw,28px)">FIRE</h2><p id="fireSub" class="muted" style="margin:6px 0 0;max-width:70ch"></p>
  <div class="fstats" id="fstats"></div>
  <h3 style="margin-top:clamp(28px,4vw,40px)">How the estimate moved this year</h3>
  <div class="legend" id="fireLegend"></div>
@@ -853,10 +852,9 @@ function renderHist(){
  lineChart('histFig',{labels:d.map(x=>x.d),zero:true,series:[{name:'Value',color:'--c4',values:d.map(x=>x.val),area:true},{name:'Paid in',color:'--ink2',values:d.map(x=>x.inv),dash:true,w:2}],
   fmt:v=>money(v),tick:v=>shortN(v),extra:i=>`<div>Profit: <b>${esc(money(d[i].profit,'NOK',true))}</b></div>`});
  if(last){const r=last.inv?last.profit/last.inv*100:NaN;
-  $('#histTitle').textContent=`${money(last.inv)} paid in has grown to ${money(last.val)}`;
   $('#histKpis').innerHTML=[[money(last.val),'Value now'],[money(last.inv),'Paid in'],[money(last.profit,'NOK',true),'Profit',cls(last.profit)],[pct(r),'Return on money paid in',cls(r)],[d[0].d,'Tracked since']]
    .map(([v,l,c])=>`<div class="kpi"><div class="v ${c||''}">${esc(v)}</div><div class="l">${esc(l)}</div></div>`).join('')}
- else{$('#histTitle').textContent='History';$('#histKpis').innerHTML=''}
+ else{$('#histKpis').innerHTML=''}
 }
 function renderFire(){
  const f=m.fire,s=$('#metro svg');

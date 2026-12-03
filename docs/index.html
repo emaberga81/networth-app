@@ -248,9 +248,10 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 
 <section id="allocation" class="band"><div class="wrap">
  <div class="st" style="--l:var(--c3)"><i></i><div><h2 id="allocTitle">Allocation</h2><p>Private investments</p></div></div>
- <div class="card" id="planCard" style="margin-bottom:clamp(20px,3vw,40px)">
-  <h3>Where should new money go?</h3>
-  <p class="muted small" style="margin:2px 0 10px">Split a deposit across at most 4 funds, so your allocation moves towards its targets</p>
+ <div class="card" id="planCard" style="margin-bottom:clamp(20px,3vw,40px);position:relative">
+  <button type="button" class="mbtn" id="planX" aria-label="Close the suggestion" hidden style="position:absolute;top:10px;right:10px"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 4l10 10M14 4L4 14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+  <h3 style="padding-right:44px">Where should new money go?</h3>
+  <p class="muted small" style="margin:2px 0 10px;padding-right:44px">Split a deposit across at most 4 funds, so your allocation moves towards its targets</p>
   <div class="row2" style="max-width:420px"><input class="fi" id="planAmt" inputmode="decimal" placeholder="Amount, e.g. 15 000" aria-label="Amount to invest in NOK"><span class="muted">NOK</span></div>
   <label class="swr" style="margin-top:8px"><input type="checkbox" id="planFunds"><span>Include Nordnet funds, not only ETFs</span></label>
   <div id="planOut"></div>
@@ -663,9 +664,10 @@ function planSplit(D){
  const rows=pickC.map((c,i)=>{const def=c.funds.slice().sort((a,b)=>(ok(a.ter)?a.ter:9)-(ok(b.ter)?b.ter:9)||b.value-a.value)[0];
   const h=c.funds.find(f=>f.ticker===PL.pick[c.name])||def;return {...c,h,amt:r[i],units:r[i]/h.price,after:c.gap-r[i]}});
  return {rows,uncovered}}
+function closePlan(){PL.amt='';plSave();const a=$('#planAmt');if(a)a.value='';renderPlan()}
 function renderPlan(){const out=$('#planOut');if(!out)return;
  const a=$('#planAmt'),f=$('#planFunds');if(a&&document.activeElement!==a&&PL.amt&&!a.value)a.value=PL.amt;if(f)f.checked=!!PL.funds;
- const D=pnum(PL.amt||'');
+ const D=pnum(PL.amt||'');if($('#planX'))$('#planX').hidden=!String(PL.amt||'').trim();
  if(!(D>0)){out.innerHTML='';return}
  if(D<PLAN_MIN){out.innerHTML=`<p class="small muted" style="margin:12px 0 0">Enter at least ${esc(money(PLAN_MIN))}.</p>`;return}
  const p=planSplit(D);
@@ -679,12 +681,15 @@ function renderPlan(){const out=$('#planOut');if(!out)return;
    ${feed?`<td class="n bc"><button type="button" class="btn" data-rec="${i}">Record buy</button></td>`:''}</tr>`).join('')}</tbody>
   <tfoot><tr><td>Total · ${p.rows.length} ${p.rows.length===1?'fund':'funds'}</td><td class="n">${esc(money(p.rows.reduce((s,r)=>s+r.amt,0)))}</td><td class="hm" colspan="${feed?3:2}"></td></tr></tfoot></table>
   ${p.uncovered.length?`<p class="small muted" style="margin:10px 0 0">Also under target, but nothing to buy there with these settings: ${p.uncovered.map(c=>esc(c.name)+' '+esc(money(c.gap))).join(', ')}.</p>`:''}
-  <p class="small muted" style="margin:10px 0 0">Targets come from Asset_Allocation; money goes to the biggest gaps first. Units are estimates at today’s price${feed?' – “Record buy” opens the usual buy form so you can enter what you actually got':''}.</p>`;
+  <p class="small muted" style="margin:10px 0 0">Targets come from Asset_Allocation; money goes to the biggest gaps first. Units are estimates at today’s price${feed?' – “Record buy” opens the usual buy form so you can enter what you actually got':''}.</p>
+  <div style="margin-top:14px"><button type="button" class="btn" id="planClose">Close</button></div>`;
+ $('#planClose').onclick=closePlan;
  out.querySelectorAll('select[data-cat]').forEach(sel=>sel.onchange=()=>{PL.pick[sel.dataset.cat]=sel.value;plSave();renderPlan()});
  out.querySelectorAll('[data-rec]').forEach(b=>b.onclick=()=>{const r=p.rows[+b.dataset.rec];openBuy(r.h.ticker,b,{units:Math.round(r.units*100)/100})});}
 {const a=$('#planAmt'),f=$('#planFunds');let tm;
  if(a)a.addEventListener('input',()=>{PL.amt=a.value;plSave();clearTimeout(tm);tm=setTimeout(renderPlan,250)});
- if(f)f.onchange=()=>{PL.funds=f.checked;plSave();renderPlan()};}
+ if(f)f.onchange=()=>{PL.funds=f.checked;plSave();renderPlan()};
+ if($('#planX'))$('#planX').onclick=closePlan;}
 function renderAlloc(){
  let worst=null;
  $('#allocGrid').innerHTML=m.alloc.map(sec=>{const tot=sec.total?.now;

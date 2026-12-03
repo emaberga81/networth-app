@@ -153,9 +153,8 @@ body.locked{overflow:hidden}body.locked>nav,body.locked>header,body.locked>main>
 .plan-t{width:100%;table-layout:fixed;border-collapse:collapse;margin-top:14px;font-size:15px}.plan-t th{text-align:left;font-size:12px;font-weight:600;color:var(--ink2);padding:0 8px 6px 0}.plan-t td{padding:10px 8px 10px 0;border-top:1px solid var(--rule);vertical-align:middle}.plan-t td.n,.plan-t th.n{text-align:right;white-space:nowrap}
 .plan-t select{font:inherit;font-size:15px;min-height:40px;max-width:100%;padding:0 8px;border-radius:10px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);width:100%;text-overflow:ellipsis}
 .plan-t th.n,.plan-t td.n{width:110px}.plan-t th.hm,.plan-t td.hm{width:120px}.plan-t .bc{width:130px}
-@media (max-width:640px){.plan-t th.n,.plan-t td.n{width:auto}.plan-t .bc{width:auto}.plan-t td.n .btn{padding:0 10px;font-size:13px}}
 .plan-t tfoot td{font-weight:700}
-@media (max-width:640px){.plan-t .hm{display:none}}
+@media (max-width:640px){.plan-t,.plan-t tbody,.plan-t tfoot{display:block;width:100%}.plan-t thead{display:none}.plan-t tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px;border-top:1px solid var(--rule);padding:12px 0}.plan-t td,.plan-t td.n,.plan-t td.hm,.plan-t .bc{display:block;width:auto;border:0;padding:0;text-align:left}.plan-t tbody td:first-child{grid-column:1/-1;margin-bottom:6px}.plan-t td.bc{grid-column:1/-1;margin-top:8px}.plan-t td.bc .btn{width:100%;font-size:14px}.plan-t td[data-l]::before{content:attr(data-l);display:block;font-size:12px;font-weight:600;color:var(--ink2);margin-bottom:2px}.plan-t tfoot tr{grid-template-columns:auto auto;justify-content:space-between}.plan-t tfoot td:empty{display:none}}
 .stats{margin-top:18px;border-top:1px solid var(--rule)}.stats summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:48px;font-weight:600;cursor:pointer}.stats summary::-webkit-details-marker{display:none}.stats summary svg{transition:transform .2s}.stats[open] summary svg{transform:rotate(180deg)}
 .fl{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}.fl:first-child{margin-top:0}
 .fi{width:100%;font:inherit;font-size:16px;min-height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--rule);background:var(--bg);color:var(--ink)}
@@ -675,8 +674,8 @@ function renderPlan(){const out=$('#planOut');if(!out)return;
  const feed=MODE==='feed';
  out.innerHTML=`<table class="plan-t"><thead><tr><th>Group and fund</th><th class="n">Amount</th><th class="n hm">≈ Units</th><th class="n hm">Still to target</th>${feed?'<th class="bc"></th>':''}</tr></thead><tbody>${p.rows.map((r,i)=>`<tr>
    <td><b>${esc(r.name)}</b> <span class="small muted">· ${esc(r.cls)}</span><div style="margin-top:6px">${r.funds.length>1?`<select data-cat="${esc(r.name)}" aria-label="Fund for ${esc(r.name)}">${r.funds.map(h=>`<option value="${esc(h.ticker)}"${h===r.h?' selected':''}>${esc(h.ticker)} · ${esc(h.name)}${ok(h.ter)?' ('+esc(pct(h.ter,2,false))+')':''}</option>`).join('')}</select>`:`<span class="small">${esc(r.h.ticker)} · ${esc(r.h.name)}</span>`}</div></td>
-   <td class="n"><b>${esc(money(r.amt))}</b></td><td class="n hm">${esc(NB(r.units,0,2))}</td>
-   <td class="n hm ${r.after>0?'':'muted'}">${r.after>0?esc(money(r.after)):'On target'}</td>
+   <td class="n" data-l="Amount"><b>${esc(money(r.amt))}</b></td><td class="n hm" data-l="≈ Units">${esc(NB(r.units,0,2))}</td>
+   <td class="n hm ${r.after>0?'':'muted'}" data-l="Still to target">${r.after>0?esc(money(r.after)):'On target'}</td>
    ${feed?`<td class="n bc"><button type="button" class="btn" data-rec="${i}">Record buy</button></td>`:''}</tr>`).join('')}</tbody>
   <tfoot><tr><td>Total · ${p.rows.length} ${p.rows.length===1?'fund':'funds'}</td><td class="n">${esc(money(p.rows.reduce((s,r)=>s+r.amt,0)))}</td><td class="hm" colspan="${feed?3:2}"></td></tr></tfoot></table>
   ${p.uncovered.length?`<p class="small muted" style="margin:10px 0 0">Also under target, but nothing to buy there with these settings: ${p.uncovered.map(c=>esc(c.name)+' '+esc(money(c.gap))).join(', ')}.</p>`:''}

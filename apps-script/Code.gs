@@ -170,6 +170,10 @@ function tradeStep_(pd, t) {
 
   let pension = null;
   if (t.pension) {
+    // only Nordea Index 100 books to Telia, only Storebrand Ekstra Offensiv to Jannicke's pension
+    const ok = t.pension.plan === 'jannicke' ? (/storebrand ekstra offensiv/i.test(p.name) || p.ticker === 'STROFF')
+      : (/nordea index 100/i.test(p.name) || p.ticker === 'NRD100');
+    if (!ok) throw new Error(p.name + ' is not part of ' + (t.pension.plan === 'jannicke' ? 'Jannicke\u2019s' : 'the Telia') + ' pension');
     const pa = sell ? 0 : Number(t.pension.amount) || 0;
     pension = t.pension.plan === 'jannicke' ? jannickeStep_(pd, pa) : teliaStep_(pd, (sell ? -1 : 1) * units, pa);
   }

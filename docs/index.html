@@ -905,7 +905,7 @@ function openBuy(ticker,from){const h=m.hold.find(x=>x.ticker===ticker);if(!h)re
 // sell: proceeds = units × price − fees, GAV unchanged, realised gain = proceeds − units × GAV
 const depCol=h=>h.grp==='Pension'?null:/nordea index/i.test(h.name)?'Innskudd Nordea':'Innskudd Nordnet';
 // pension plans a buy can be booked to: your Telia pension (NRD100) and Jannicke's (STROFF)
-const penPlan=h=>/nordea index 100/i.test(h.name)||h.ticker==='NRD100'?'telia':/storebrand/i.test(h.name)||h.ticker==='STROFF'?'jannicke':null;
+const penPlan=h=>/nordea index 100/i.test(h.name)||h.ticker==='NRD100'?'telia':/storebrand ekstra offensiv/i.test(h.name)||h.ticker==='STROFF'?'jannicke':null;
 const penFund=h=>!!penPlan(h);
 const penAmount=c=>{const v=pnum(B.penAmt);return ok(v)&&v>0?v:Math.round(c.amt)};
 const depAmount=c=>{const v=pnum(B.depAmt);return ok(v)&&v>0?v:Math.round(c.amt)};

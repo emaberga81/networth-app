@@ -150,6 +150,12 @@ body.locked{overflow:hidden}body.locked>nav,body.locked>header,body.locked>main>
 .bprev{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px;padding:14px;border-radius:12px;background:var(--panel)}.bprev b{display:block;font-size:17px;white-space:nowrap}.bprev span{font-size:12px;color:var(--ink2)}
 .chg-list{list-style:none;margin:10px 0 0;padding:0;font-size:14px}.chg-list li{padding:8px 0;border-bottom:1px solid var(--rule)}.chg-list code{font-size:13px;overflow-wrap:anywhere}
 .row2{display:flex;gap:10px;align-items:center}.row2 .fi{flex:1}
+.plan-t{width:100%;table-layout:fixed;border-collapse:collapse;margin-top:14px;font-size:15px}.plan-t th{text-align:left;font-size:12px;font-weight:600;color:var(--ink2);padding:0 8px 6px 0}.plan-t td{padding:10px 8px 10px 0;border-top:1px solid var(--rule);vertical-align:middle}.plan-t td.n,.plan-t th.n{text-align:right;white-space:nowrap}
+.plan-t select{font:inherit;font-size:15px;min-height:40px;max-width:100%;padding:0 8px;border-radius:10px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);width:100%;text-overflow:ellipsis}
+.plan-t th.n,.plan-t td.n{width:110px}.plan-t th.hm,.plan-t td.hm{width:120px}.plan-t .bc{width:130px}
+@media (max-width:640px){.plan-t th.n,.plan-t td.n{width:auto}.plan-t .bc{width:auto}.plan-t td.n .btn{padding:0 10px;font-size:13px}}
+.plan-t tfoot td{font-weight:700}
+@media (max-width:640px){.plan-t .hm{display:none}}
 .stats{margin-top:18px;border-top:1px solid var(--rule)}.stats summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:48px;font-weight:600;cursor:pointer}.stats summary::-webkit-details-marker{display:none}.stats summary svg{transition:transform .2s}.stats[open] summary svg{transform:rotate(180deg)}
 .fl{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}.fl:first-child{margin-top:0}
 .fi{width:100%;font:inherit;font-size:16px;min-height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--rule);background:var(--bg);color:var(--ink)}
@@ -243,6 +249,13 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 
 <section id="allocation" class="band"><div class="wrap">
  <div class="st" style="--l:var(--c3)"><i></i><div><h2 id="allocTitle">Allocation</h2><p>Private investments</p></div></div>
+ <div class="card" id="planCard" style="margin-bottom:clamp(20px,3vw,40px)">
+  <h3>Where should new money go?</h3>
+  <p class="muted small" style="margin:2px 0 10px">Split a deposit across at most 4 funds, so your allocation moves towards its targets</p>
+  <div class="row2" style="max-width:420px"><input class="fi" id="planAmt" inputmode="decimal" placeholder="Amount, e.g. 15 000" aria-label="Amount to invest in NOK"><span class="muted">NOK</span></div>
+  <label class="swr" style="margin-top:8px"><input type="checkbox" id="planFunds"><span>Include Nordnet funds, not only ETFs</span></label>
+  <div id="planOut"></div>
+ </div>
  <div class="grid3" id="allocGrid"></div>
  <h3 style="margin-top:clamp(28px,4vw,44px)">Where the money is exposed</h3>
  <p class="muted small" style="margin:4px 0 14px">Look-through exposure of your stock holdings</p>
@@ -620,6 +633,59 @@ function renderHoldings(){
  $('#holdTbl tfoot').innerHTML=`<tr><td>Total (${rows.length})</td><td>${esc(money(sv))}</td><td></td><td></td><td></td><td class="${cls(sg)}">${esc(money(sg,'NOK',true))}</td><td class="${cls(sg)}">${esc(pct(sg/(sv-sg)*100))}</td><td></td><td>${esc(pct(rows.reduce((s,h)=>s+(ok(h.alloc)?h.alloc:0),0),1,false))}</td><td></td><td></td></tr>`;
  document.querySelectorAll('#holdTbl th').forEach(th=>{if(th.dataset.k===st.sort)th.setAttribute('aria-sort',st.dir<0?'descending':'ascending');else th.removeAttribute('aria-sort')});
 }
+/* ---------- deposit planner: split new money over at most 4 funds, towards the targets ---------- */
+const PLAN_MAX=4,PLAN_MIN=100; // Nordnet monthly savings: max 4 ETFs, min 100 kr each
+let PL=(()=>{try{return JSON.parse(localStorage.getItem('nw-plan'))||{}}catch(e){return {}}})();PL.pick=PL.pick||{};
+const plSave=()=>{try{localStorage.setItem('nw-plan',JSON.stringify(PL))}catch(e){}};
+// funds that can be bought at Nordnet: ETFs (EUR-listed), or with the box ticked also Nordnet funds; never pensions or Nordea Index
+const plBuyable=h=>h.grp!=='Pension'&&!/nordea index/i.test(h.name)&&ok(h.price)&&h.price>0&&(h.cur==='E'||PL.funds);
+function plFunds(idx){const out=[];for(const tok of String(idx||'').split(/[,;\/]/).map(x=>x.trim()).filter(Boolean)){
+  const h=m.hold.find(x=>x.ticker.toUpperCase()===tok.toUpperCase())||m.hold.find(x=>x.name.toLowerCase().includes(tok.toLowerCase()));
+  if(h&&plBuyable(h)&&!out.includes(h))out.push(h)}return out}
+function planSplit(D){
+ const top=m.alloc.find(x=>/stocks vs bonds/i.test(x.name));if(!top||!top.total)return null;
+ const T=top.total.now,cats=[],uncovered=[];
+ for(const cls of top.rows){const sec=m.alloc.find(x=>x!==top&&(/stock/i.test(cls.name)?/stock/i.test(x.name):/bond/i.test(x.name)));if(!sec)continue;
+  const clsTarget=(T+D)*cls.target/100;
+  for(const r of sec.rows){if(!(r.target>0))continue;const tgt=clsTarget*r.target/100,gap=tgt-(ok(r.now)?r.now:0),funds=plFunds(r.idx);
+   const c={name:r.name,cls:cls.name,gap,tgt,now:r.now,w:cls.target*r.target,funds};
+   if(funds.length)cats.push(c);else if(gap>PLAN_MIN)uncovered.push(c)}}
+ if(!cats.length)return {rows:[],uncovered};
+ // biggest gaps first, at most 4 funds; money goes in proportion to each gap
+ let pickC=cats.filter(c=>c.gap>0).sort((a,b)=>b.gap-a.gap).slice(0,PLAN_MAX);
+ const share=list=>{const g=list.reduce((a,c)=>a+Math.max(c.gap,0),0);
+  if(g>=D)return list.map(c=>Math.max(c.gap,0)/g*D);
+  const w=list.reduce((a,c)=>a+c.w,0);return list.map(c=>Math.max(c.gap,0)+(D-g)*c.w/w)};
+ if(!pickC.length)pickC=cats.slice().sort((a,b)=>b.w-a.w).slice(0,PLAN_MAX); // everything at/above target: follow the target weights
+ let amts=share(pickC);
+ while(pickC.length>1&&Math.min(...amts)<PLAN_MIN){const i=amts.indexOf(Math.min(...amts));pickC.splice(i,1);amts=share(pickC)}
+ // whole kroner, remainder on the largest
+ let r=amts.map(a=>Math.floor(a));const rest=Math.round(D)-r.reduce((a,b)=>a+b,0);r[r.indexOf(Math.max(...r))]+=rest;
+ const rows=pickC.map((c,i)=>{const def=c.funds.slice().sort((a,b)=>(ok(a.ter)?a.ter:9)-(ok(b.ter)?b.ter:9)||b.value-a.value)[0];
+  const h=c.funds.find(f=>f.ticker===PL.pick[c.name])||def;return {...c,h,amt:r[i],units:r[i]/h.price,after:c.gap-r[i]}});
+ return {rows,uncovered}}
+function renderPlan(){const out=$('#planOut');if(!out)return;
+ const a=$('#planAmt'),f=$('#planFunds');if(a&&document.activeElement!==a&&PL.amt&&!a.value)a.value=PL.amt;if(f)f.checked=!!PL.funds;
+ const D=pnum(PL.amt||'');
+ if(!(D>0)){out.innerHTML='';return}
+ if(D<PLAN_MIN){out.innerHTML=`<p class="small muted" style="margin:12px 0 0">Enter at least ${esc(money(PLAN_MIN))}.</p>`;return}
+ const p=planSplit(D);
+ if(!p){out.innerHTML='<p class="small muted" style="margin:12px 0 0">Can’t read the targets from Asset_Allocation.</p>';return}
+ if(!p.rows.length){out.innerHTML=`<p class="small muted" style="margin:12px 0 0">None of the funds in your target groups can be bought here${PL.funds?'':' – try including Nordnet funds'}.</p>`;return}
+ const feed=MODE==='feed';
+ out.innerHTML=`<table class="plan-t"><thead><tr><th>Group and fund</th><th class="n">Amount</th><th class="n hm">≈ Units</th><th class="n hm">Still to target</th>${feed?'<th class="bc"></th>':''}</tr></thead><tbody>${p.rows.map((r,i)=>`<tr>
+   <td><b>${esc(r.name)}</b> <span class="small muted">· ${esc(r.cls)}</span><div style="margin-top:6px">${r.funds.length>1?`<select data-cat="${esc(r.name)}" aria-label="Fund for ${esc(r.name)}">${r.funds.map(h=>`<option value="${esc(h.ticker)}"${h===r.h?' selected':''}>${esc(h.ticker)} · ${esc(h.name)}${ok(h.ter)?' ('+esc(pct(h.ter,2,false))+')':''}</option>`).join('')}</select>`:`<span class="small">${esc(r.h.ticker)} · ${esc(r.h.name)}</span>`}</div></td>
+   <td class="n"><b>${esc(money(r.amt))}</b></td><td class="n hm">${esc(NB(r.units,0,2))}</td>
+   <td class="n hm ${r.after>0?'':'muted'}">${r.after>0?esc(money(r.after)):'On target'}</td>
+   ${feed?`<td class="n bc"><button type="button" class="btn" data-rec="${i}">Record buy</button></td>`:''}</tr>`).join('')}</tbody>
+  <tfoot><tr><td>Total · ${p.rows.length} ${p.rows.length===1?'fund':'funds'}</td><td class="n">${esc(money(p.rows.reduce((s,r)=>s+r.amt,0)))}</td><td class="hm" colspan="${feed?3:2}"></td></tr></tfoot></table>
+  ${p.uncovered.length?`<p class="small muted" style="margin:10px 0 0">Also under target, but nothing to buy there with these settings: ${p.uncovered.map(c=>esc(c.name)+' '+esc(money(c.gap))).join(', ')}.</p>`:''}
+  <p class="small muted" style="margin:10px 0 0">Targets come from Asset_Allocation; money goes to the biggest gaps first. Units are estimates at today’s price${feed?' – “Record buy” opens the usual buy form so you can enter what you actually got':''}.</p>`;
+ out.querySelectorAll('select[data-cat]').forEach(sel=>sel.onchange=()=>{PL.pick[sel.dataset.cat]=sel.value;plSave();renderPlan()});
+ out.querySelectorAll('[data-rec]').forEach(b=>b.onclick=()=>{const r=p.rows[+b.dataset.rec];openBuy(r.h.ticker,b,{units:Math.round(r.units*100)/100})});}
+{const a=$('#planAmt'),f=$('#planFunds');let tm;
+ if(a)a.addEventListener('input',()=>{PL.amt=a.value;plSave();clearTimeout(tm);tm=setTimeout(renderPlan,250)});
+ if(f)f.onchange=()=>{PL.funds=f.checked;plSave();renderPlan()};}
 function renderAlloc(){
  let worst=null;
  $('#allocGrid').innerHTML=m.alloc.map(sec=>{const tot=sec.total?.now;
@@ -630,6 +696,7 @@ function renderAlloc(){
     <div class="br" style="grid-template-columns:minmax(0,1fr);padding:6px 0 2px;--k:${k}"><span class="bt"><i style="width:${Math.min(100,r.cur).toFixed(2)}%;background:var(--c3)"></i><u style="left:${Math.min(100,r.target)}%"></u></span></div>
     <div style="display:flex;justify-content:space-between;gap:10px" class="small"><span class="muted bn">${esc(r.idx||'')}</span>${act}</div></div>`}).join('');
   return `<div class="card"><h3>${esc(sec.name)}</h3><p class="muted small" style="margin:2px 0 6px">${esc(ok(tot)?money(tot):'')}</p>${rows}</div>`}).join('')||'<p class="muted">No allocation data</p>';
+ renderPlan();
  const top=m.countries.slice().sort((a,b)=>b.v-a.v),c12=top.slice(0,10),rest=top.slice(10).reduce((s,x)=>s+x.v,0);if(rest>0)c12.push({name:'Other countries',v:rest});
  const arrow=slideArrow;
  const card=(t,items,col,all=items)=>{const id='ex'+t.replace(/\W/g,'');
@@ -898,8 +965,9 @@ const fu=x=>ok(x)?NB(x,0,4):'–';
 let B=null;
 const bm=$('#buyModal'),bs=$('#buyScrim');
 function closeBuy(){bm.hidden=true;bs.classList.remove('on');const t=B&&B.from;B=null;BK=null;if(t)t.focus()}
-function openBuy(ticker,from){const h=m.hold.find(x=>x.ticker===ticker);if(!h)return;
+function openBuy(ticker,from,pre){const h=m.hold.find(x=>x.ticker===ticker);if(!h)return;
  const eur=h.cur==='E';B={h,from,side:'buy',step:'form',dep:true,depAmt:'',pen:true,penAmt:'',ccy:eur?'EUR':'NOK',units:'',price:eur&&ok(m.eurnok)?raw2(h.price/m.eurnok):raw2(h.price),rate:ok(m.eurnok)?String(m.eurnok).replace('.',','):'',fees:''};
+ if(pre&&pre.units)B.units=String(pre.units).replace('.',',');
  bm.hidden=false;bs.classList.add('on');drawBuy();setTimeout(()=>$('#bUnits')?.focus(),50)}
 // buy: cost = units × price + fees, new GAV = (old units × GAV + cost) ÷ new units
 // sell: proceeds = units × price − fees, GAV unchanged, realised gain = proceeds − units × GAV

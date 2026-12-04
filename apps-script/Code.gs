@@ -90,7 +90,7 @@ function doPost(e) {
 }
 
 /* Budget page: write changed amounts into Recurring Expenses.
-   items: [{ g: 'f' (recurring) | 'b' (bills & cards) | 'i' (money in: Cash only) | 's' (salary: Fastlønn, Ringeliste, F.penger trekk), name, value }] */
+   items: [{ g: 'f' (recurring) | 'b' (bills & cards) | 'i' (money in: Cash only) | 's' (salary: Fastlønn, Ringeliste, F.penger trekk/grunnlag), name, value }] */
 function budget_(req) {
   const ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName('Recurring Expenses');
   if (!sh) throw new Error('the Recurring Expenses tab is missing');
@@ -109,7 +109,7 @@ function budget_(req) {
       const from = it.g === 'f' ? 1 : totRec + 1, to = it.g === 'f' ? totRec : tot;
       for (let r = from; r < to; r++) if (String(colA[r][0]).trim() === name) { row = r; break; }
       col = 2;
-    } else if (it.g === 's' && /^(fastl[øo]nn|ringeliste|f\.?\s*penger\s+trekk)/i.test(name)) {
+    } else if (it.g === 's' && /^(fastl[øo]nn|ringeliste|f\.?\s*penger\s+(trekk|grunnlag))/i.test(name)) {
       const colE = sh.getRange(1, 5, n, 1).getDisplayValues();
       for (let r = 1; r < n; r++) if (String(colE[r][0]).trim() === name) { row = r; break; }
       col = 8;

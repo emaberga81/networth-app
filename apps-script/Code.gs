@@ -81,6 +81,7 @@ function doPost(e) {
     if (req.action === 'batch') return json_(batch_(req));
     if (req.action === 'undo') return json_(undo_());
     if (req.action === 'budget') return json_(budget_(req));
+    if (req.action === 'budgetRow') return json_(budgetRow_(req));
     return json_({ ok: false, error: 'unknown action' });
   } catch (err) {
     return json_({ ok: false, error: String(err && err.message || err) });
@@ -128,6 +129,53 @@ function budget_(req) {
   if (log) log.appendRow([new Date(), 'budget', 'Recurring Expenses', '', '', '', '', JSON.stringify(changes), '', '']);
   CacheService.getScriptCache().remove('payload');
   return { ok: true, saved: done };
+}
+
+/* Budget page: add or delete an entry in Recurring (g 'f') or Bills & credit cards (g 'b').
+   Only columns A:B move (cells shift down/up), so the salary and money-in tables next to them stay put.
+   Afterwards "Total Recurring" = SUM(B2:B<row above>) and "Total" = SUM(B<Total Recurring>:B<row above>). */
+function budgetRow_(req) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName('Recurring Expenses');
+  if (!sh) throw new Error('the Recurring Expenses tab is missing');
+  const g = req.g, op = req.op, name = String(req.name || '').trim();
+  if (g !== 'f' && g !== 'b') throw new Error('only Recurring and Bills & credit cards can be changed');
+  if (!name || name.length > 60) throw new Error('give the entry a name (max 60 characters)');
+  const find = function () {
+    const n = Math.max(sh.getLastRow(), 2), a = sh.getRange(1, 1, n, 1).getDisplayValues();
+    let tr = -1, t = -1;
+    for (let r = 1; r < n; r++) { const s = String(a[r][0]).trim(); if (tr < 0 && /^total recurring/i.test(s)) tr = r + 1; else if (tr > 0 && /^total$/i.test(s)) { t = r + 1; break; } }
+    if (tr < 0 || t < 0) throw new Error('can\u2019t find "Total Recurring" and "Total" in column A');
+    const from = g === 'f' ? 2 : tr + 1, to = g === 'f' ? tr - 1 : t - 1, rows = [];
+    for (let r = from; r <= to; r++) rows.push({ r: r, name: String(a[r - 1][0]).trim() });
+    return { tr: tr, t: t, from: from, rows: rows };
+  };
+  let pos = find(), detail;
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    if (op === 'add') {
+      const v = Number(req.value); if (!isFinite(v) || v < 0) throw new Error('bad amount');
+      if (pos.rows.some(function (x) { return x.name.toLowerCase() === name.toLowerCase(); })) throw new Error('"' + name + '" is already in the list');
+      const filled = pos.rows.filter(function (x) { return x.name; }), at = filled.length ? filled[filled.length - 1].r + 1 : pos.from;
+      sh.getRange(at, 1, 1, 2).insertCells(SpreadsheetApp.Dimension.ROWS);
+      sh.getRange(at, 1, 1, 2).setValues([[name, Math.round(v * 100) / 100]]);
+      detail = { op: 'add', name: name, value: Math.round(v * 100) / 100, cell: 'A' + at + ':B' + at };
+    } else if (op === 'del') {
+      const hit = pos.rows.filter(function (x) { return x.name === name; })[0];
+      if (!hit) throw new Error('can\u2019t find "' + name + '" in that list');
+      const cell = sh.getRange(hit.r, 2), before = cell.getFormula() || cell.getValue();
+      sh.getRange(hit.r, 1, 1, 2).deleteCells(SpreadsheetApp.Dimension.ROWS);
+      detail = { op: 'del', name: name, value: before, cell: 'A' + hit.r + ':B' + hit.r };
+    } else throw new Error('unknown change');
+    pos = find();
+    const trC = sh.getRange(pos.tr, 2), tC = sh.getRange(pos.t, 2);
+    if (/^=\s*sum\(/i.test(trC.getFormula())) trC.setFormula('=SUM(B2:B' + (pos.tr - 1) + ')');
+    if (/^=\s*sum\(/i.test(tC.getFormula())) tC.setFormula('=SUM(B' + pos.tr + ':B' + (pos.t - 1) + ')');
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+  const log = ss.getSheetByName('App_Log');
+  if (log) log.appendRow([new Date(), 'budget-' + detail.op, 'Recurring Expenses', '', '', '', '', JSON.stringify(detail), '', '']);
+  CacheService.getScriptCache().remove('payload');
+  return { ok: true, change: detail };
 }
 
 /* Several trades in one go: each step reads the sheet with the earlier steps' changes on top,

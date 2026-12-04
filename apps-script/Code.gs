@@ -91,7 +91,7 @@ function doPost(e) {
 }
 
 /* Budget page: write changed amounts into Recurring Expenses.
-   items: [{ g: 'f' (recurring) | 'b' (bills & cards) | 'i' (money in: Cash only) | 's' (salary: Fastlønn, Ringeliste, Extra, F.penger trekk/grunnlag), name, value }] */
+   items: [{ g: 'f' (recurring) | 'b' (bills & cards) | 'i' (money in: Cash, Jannicke) | 's' (salary: Fastlønn, Ringeliste, Extra, F.penger trekk/grunnlag), name, value }] */
 function budget_(req) {
   const ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName('Recurring Expenses');
   if (!sh) throw new Error('the Recurring Expenses tab is missing');
@@ -114,7 +114,7 @@ function budget_(req) {
       const colE = sh.getRange(1, 5, n, 1).getDisplayValues();
       for (let r = 1; r < n; r++) if (String(colE[r][0]).trim() === name) { row = r; break; }
       col = 8;
-    } else if (it.g === 'i' && /^cash$/i.test(name)) {
+    } else if (it.g === 'i' && /^(cash|jannicke)$/i.test(name)) {
       for (let r = 1; r < n; r++) { const t = String(colK[r][0]).trim(); if (/^total$/i.test(t)) break; if (t === name) { row = r; break; } }
       col = 12;
     } else throw new Error(name + ' can\u2019t be changed from the app');

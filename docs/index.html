@@ -883,11 +883,15 @@ async function budSave(k,v){const msg=$('#budMsg');if(MODE!=='feed'){return}
   msg.className='small msg-ok';msg.textContent=`Saved: ${name} is now ${money(v)} in your sheet.`;renderBudget();setTimeout(()=>fetchFeed(true),400)}
  catch(e){msg.className='small msg-bad';msg.textContent=`Couldn’t save ${name} to the sheet (${e.message}). It’s only changed here for now.`;renderBudget()}}
 // add / delete an entry in Recurring or Bills & credit cards (written to the sheet)
-async function budRow(req){const msg=$('#budMsg'),what=req.op==='add'?'Adding '+req.name:'Deleting '+req.name;msg.className='small muted';msg.textContent=what+'…';
- try{await postFeed({action:'budgetRow',...req});const B=m.bud,list=req.g==='f'?B.fixed:B.bills;
-  if(req.op==='add')list.push({name:req.name,v:req.value});else{const i=list.findIndex(x=>x.name===req.name);if(i>=0)list.splice(i,1);delete BUDV[req.g+':'+req.name]}
-  msg.className='small msg-ok';msg.textContent=req.op==='add'?`Added ${req.name} (${money(req.value)}) to your sheet.`:`Deleted ${req.name} from your sheet.`;renderBudget();setTimeout(()=>fetchFeed(true),400)}
- catch(e){msg.className='small msg-bad';msg.textContent=`Couldn’t ${req.op==='add'?'add':'delete'} ${req.name} (${e.message}).`;renderBudget()}}
+async function budRow(req){const msg=$('#budMsg'),B=m.bud,list=req.g==='f'?B.fixed:B.bills;
+ // change the list straight away; put it back if the sheet refuses
+ let idx=-1,old=null;
+ if(req.op==='add'){list.push({name:req.name,v:req.value});BUDA=null}else{idx=list.findIndex(x=>x.name===req.name);if(idx>=0)old=list.splice(idx,1)[0]}
+ const oldV=BUDV[req.g+':'+req.name];delete BUDV[req.g+':'+req.name];
+ msg.className='small msg-ok';msg.textContent=req.op==='add'?`Added ${req.name} (${money(req.value)}).`:`Deleted ${req.name}.`;renderBudget();
+ try{await postFeed({action:'budgetRow',...req});setTimeout(()=>fetchFeed(true),400)}
+ catch(e){if(req.op==='add'){const k=list.findIndex(x=>x.name===req.name);if(k>=0)list.splice(k,1)}else if(old)list.splice(idx,0,old);if(oldV!=null)BUDV[req.g+':'+req.name]=oldV;
+  msg.className='small msg-bad';msg.textContent=req.op==='add'?`Couldn’t add ${req.name} to your sheet (${e.message}), so it was taken out again.`:`Couldn’t delete ${req.name} from your sheet (${e.message}), so it was put back.`;renderBudget()}}
 // swipe a row to the right to show its Delete button; swipe back, or tap elsewhere, to hide it.
 // Touch events on phones (more reliable in the Android app than pointer events), mouse drag on a computer, long-press as a fallback.
 const SWW=96;

@@ -155,7 +155,7 @@ body.locked{overflow:hidden}body.locked>nav,body.locked>header,body.locked>main>
 .sal-t .bud-v{font-weight:inherit;border-bottom:1px dashed var(--ink2)}.bud-v{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;cursor:pointer;text-align:right}.bud-v b{border-bottom:1px dashed transparent}.bud-v:hover b,.bud-v:focus-visible b{border-bottom-color:var(--ink2)}
 .bud-in{width:120px;min-height:34px;margin:-6px 0;padding:0 8px;border-radius:8px;border:1px solid var(--c2);background:var(--bg);color:var(--ink);font:inherit;font-size:15px;font-weight:700;text-align:right}
 .bud-l li .nm{flex:1;min-width:0}
-.bud-l li.swipe{position:relative;padding:0;overflow:hidden;touch-action:pan-y}.bud-l li.swipe .sw{position:relative;z-index:1;display:flex;justify-content:space-between;gap:12px;width:100%;padding:9px 0;background:var(--panel);transition:transform .2s ease}
+.bud-l li.swipe{position:relative;padding:0;overflow:hidden;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.bud-l li.swipe .sw{position:relative;z-index:1;display:flex;justify-content:space-between;gap:12px;width:100%;padding:9px 0;background:var(--panel);transition:transform .2s ease}
 .bud-del{position:absolute;left:0;top:0;bottom:0;width:96px;display:flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:8px;background:var(--down);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .bud-links{display:flex;gap:16px;flex-wrap:wrap}
 .bud-l li.bud-add{gap:8px;align-items:center}.bud-add .bud-in{margin:0}.bud-add [data-new=name]{flex:1;min-width:0;width:auto;text-align:left;font-weight:400}.bud-add [data-new=v]{width:96px;flex:none}.bud-add .btn{flex:none;min-height:34px;padding:0 12px}
@@ -869,7 +869,7 @@ function renderBudget(){const B=m.bud,g=$('#budGrid');if(!g)return;
  if($('#budVReset'))$('#budVReset').onclick=()=>{BUDV={};renderBudget()};
  g.querySelectorAll('.bud-v').forEach(b=>b.onclick=()=>budEdit(b));
  g.querySelectorAll('[data-addopen]').forEach(b=>b.onclick=()=>{BUDA=b.dataset.addopen||null;renderBudget();if(BUDA)g.querySelector('[data-new=name]')?.focus()});
- g.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>budRow({op:'del',g:b.dataset.g,name:b.dataset.del}));
+ g.querySelectorAll('[data-del]').forEach(b=>{let fired=0;const go=e=>{if(e)e.preventDefault();if(Date.now()-fired<800)return;fired=Date.now();budRow({op:'del',g:b.dataset.g,name:b.dataset.del})};b.addEventListener('touchend',go);b.onclick=()=>go()});
  g.querySelectorAll('li.swipe').forEach(budSwipe);
  g.querySelectorAll('[data-addrow]').forEach(b=>{const li=b.closest('li'),nm=li.querySelector('[data-new=name]'),vv=li.querySelector('[data-new=v]');
   const go=()=>{const name=nm.value.trim(),v=pnum(vv.value||'0');if(!name){nm.focus();return}if(!(ok(v)&&v>=0)){vv.focus();return}budRow({op:'add',g:b.dataset.addrow,name,value:v})};
@@ -888,19 +888,27 @@ async function budRow(req){const msg=$('#budMsg'),what=req.op==='add'?'Adding '+
   if(req.op==='add')list.push({name:req.name,v:req.value});else{const i=list.findIndex(x=>x.name===req.name);if(i>=0)list.splice(i,1);delete BUDV[req.g+':'+req.name]}
   msg.className='small msg-ok';msg.textContent=req.op==='add'?`Added ${req.name} (${money(req.value)}) to your sheet.`:`Deleted ${req.name} from your sheet.`;renderBudget();setTimeout(()=>fetchFeed(true),400)}
  catch(e){msg.className='small msg-bad';msg.textContent=`Couldn’t ${req.op==='add'?'add':'delete'} ${req.name} (${e.message}).`;renderBudget()}}
-// swipe a row to the right to show its Delete button; swipe back, or tap elsewhere, to hide it
+// swipe a row to the right to show its Delete button; swipe back, or tap elsewhere, to hide it.
+// Touch events on phones (more reliable in the Android app than pointer events), mouse drag on a computer, long-press as a fallback.
 const SWW=96;
-function budSwipe(li){const sw=li.querySelector('.sw');let x0=0,y0=0,dx=0,mode=0,base=0;
- li.addEventListener('pointerdown',e=>{if(e.target.closest('.bud-del'))return;x0=e.clientX;y0=e.clientY;dx=0;mode=0;base=li.classList.contains('open')?SWW:0;
-  document.querySelectorAll('#budGrid li.swipe.open').forEach(o=>{if(o!==li){o.classList.remove('open');o.querySelector('.sw').style.transform=''}})});
- li.addEventListener('pointermove',e=>{if(e.buttons===0&&e.pointerType==='mouse')return;const ddx=e.clientX-x0,ddy=e.clientY-y0;
-  if(!mode){if(Math.abs(ddx)>8&&Math.abs(ddx)>Math.abs(ddy))mode=1;else if(Math.abs(ddy)>8)mode=2}
-  if(mode===1){dx=ddx;const t=Math.max(0,Math.min(SWW,base+dx));sw.style.transition='none';sw.style.transform=`translateX(${t}px)`}});
- const end=()=>{if(mode!==1)return;const t=Math.max(0,Math.min(SWW,base+dx)),open=t>SWW/2;sw.style.transition='';sw.style.transform=open?`translateX(${SWW}px)`:'';li.classList.toggle('open',open);
-  li.dataset.swiped='1';setTimeout(()=>delete li.dataset.swiped,50);mode=0};
- li.addEventListener('pointerup',end);li.addEventListener('pointercancel',end);
- li.addEventListener('click',e=>{if(li.dataset.swiped){e.stopPropagation();e.preventDefault()}},true)}
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('#budGrid li.swipe'))document.querySelectorAll('#budGrid li.swipe.open').forEach(o=>{o.classList.remove('open');o.querySelector('.sw').style.transform=''})});
+function budSwipe(li){const sw=li.querySelector('.sw');let x0=0,y0=0,dx=0,mode=0,base=0,lp=0,act=false;
+ const set=(t,anim)=>{sw.style.transition=anim?'':'none';sw.style.transform=t?`translateX(${t}px)`:''};
+ const open=o=>{li.classList.toggle('open',o);set(o?SWW:0,true)};
+ const closeOthers=()=>document.querySelectorAll('#budGrid li.swipe.open').forEach(o=>{if(o!==li){o.classList.remove('open');o.querySelector('.sw').style.transform=''}});
+ const start=(x,y,t)=>{if(t.closest('.bud-del'))return;act=true;x0=x;y0=y;dx=0;mode=0;base=li.classList.contains('open')?SWW:0;closeOthers();
+  clearTimeout(lp);lp=setTimeout(()=>{if(act&&!mode){mode=3;open(true);li.dataset.swiped='1';setTimeout(()=>delete li.dataset.swiped,400)}},550)};
+ const move=(x,y,e)=>{if(!act)return;const ddx=x-x0,ddy=y-y0;
+  if(!mode){if(Math.abs(ddx)>8&&Math.abs(ddx)>Math.abs(ddy)){mode=1;clearTimeout(lp)}else if(Math.abs(ddy)>8){mode=2;clearTimeout(lp)}}
+  if(mode===1){if(e.cancelable)e.preventDefault();dx=ddx;set(Math.max(0,Math.min(SWW,base+dx)),false)}};
+ const end=()=>{clearTimeout(lp);if(!act)return;act=false;if(mode===1){open(Math.max(0,Math.min(SWW,base+dx))>SWW/2);li.dataset.swiped='1';setTimeout(()=>delete li.dataset.swiped,350)}mode=0};
+ li.addEventListener('touchstart',e=>{const t=e.touches[0];start(t.clientX,t.clientY,e.target)},{passive:true});
+ li.addEventListener('touchmove',e=>{const t=e.touches[0];move(t.clientX,t.clientY,e)},{passive:false});
+ li.addEventListener('touchend',end);li.addEventListener('touchcancel',end);
+ li.addEventListener('mousedown',e=>{if(e.sourceCapabilities&&e.sourceCapabilities.firesTouchEvents)return;start(e.clientX,e.clientY,e.target);const mm=ev=>move(ev.clientX,ev.clientY,ev),mu=()=>{end();removeEventListener('mousemove',mm);removeEventListener('mouseup',mu)};addEventListener('mousemove',mm);addEventListener('mouseup',mu)});
+ li.addEventListener('click',e=>{if(li.dataset.swiped&&!e.target.closest('.bud-del')){e.stopPropagation();e.preventDefault()}},true);
+ li.addEventListener('contextmenu',e=>e.preventDefault())}
+const budCloseAll=e=>{if(!e.target.closest('#budGrid li.swipe'))document.querySelectorAll('#budGrid li.swipe.open').forEach(o=>{o.classList.remove('open');o.querySelector('.sw').style.transform=''})};
+document.addEventListener('touchstart',budCloseAll,{passive:true});document.addEventListener('mousedown',budCloseAll);
 function budEdit(b){const k=b.dataset.k,cur=pnum(b.textContent),inp=document.createElement('input');inp.type='text';inp.inputMode='decimal';inp.className='bud-in';inp.value=ok(cur)?String(cur):'';inp.setAttribute('aria-label',b.getAttribute('aria-label'));
  b.replaceWith(inp);inp.focus();inp.select();let done=false;
  const fin=keep=>{if(done)return;done=true;let v=NaN;if(keep){v=pnum(inp.value);if(ok(v)&&v>=0&&v!==cur)BUDV[k]=v;else v=NaN}renderBudget();if(ok(v))budSave(k,v)};

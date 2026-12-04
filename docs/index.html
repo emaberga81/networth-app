@@ -846,7 +846,7 @@ function renderBudget(){const B=m.bud,g=$('#budGrid');if(!g)return;
  const S=salCalc(),sheetNet=(B.sal.find(r=>salKind(r.name)==='net')||{}).v;
  // money in: the row that is your net salary follows the what-if
  const ov=(g,r,edit)=>{const k=g+':'+r.name,o=BUDV[k];return {...r,v:o!=null?o:r.v,key:edit?k:null}};
- const inn=B.inn.map(r=>{const sal=ok(sheetNet)&&Math.abs(r.v-sheetNet)<1;return sal?{...r,v:S.net,sal}:{...ov('i',r,/^cash$/i.test(r.name)),sal:/^jannicke$/i.test(r.name)}});
+ const inn=B.inn.map(r=>{const sal=ok(sheetNet)&&Math.abs(r.v-sheetNet)<1;return sal?{...r,v:S.net,sal}:{...ov('i',r,/^(cash|jannicke)$/i.test(r.name)),sal:/^jannicke$/i.test(r.name)}});
  const FX=B.fixed.map(r=>ov('f',r,true)),BL=B.bills.map(r=>ov('b',r,true));
  const tin=inn.reduce((a,r)=>a+(ok(r.v)?r.v:0),0),fx=FX.reduce((a,r)=>a+r.v,0),bl=BL.reduce((a,r)=>a+r.v,0),out=fx+bl,bal=tin-out;
  $('#budKpis').innerHTML=[[money(tin),'In'],[money(out),'Out'],[money(bal,'NOK',true),'Balance',cls(bal)]].map(([v,l,c])=>`<div class="kpi"><div class="v ${c||''}">${esc(v)}</div><div class="l">${esc(l)}</div></div>`).join('');

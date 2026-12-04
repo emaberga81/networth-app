@@ -158,6 +158,7 @@ body.locked{overflow:hidden}body.locked>nav,body.locked>header,body.locked>main>
 .sal-t{width:100%;border-collapse:collapse;margin-top:10px;font-size:15px}.sal-t td{padding:8px 6px 8px 0;border-top:1px solid var(--rule);vertical-align:middle}.sal-t td.n{text-align:right;white-space:nowrap}
 .sal-t tr.sum td{font-weight:700}.sal-t tr.net td{font-weight:800;font-size:17px;border-top:2px solid var(--ink)}
 .sal-t input{width:84px;min-height:40px;padding:0 8px;border-radius:10px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);font:inherit;font-size:15px;text-align:right}
+.sal-t .u{display:inline-block;width:16px;margin-left:4px;text-align:left;font-size:12px;color:var(--ink2)}.calc-top .btn{flex:none;white-space:nowrap}
 .sal-t input.chg{border-color:var(--c2);box-shadow:0 0 0 1px var(--c2)}
 .sal-t{table-layout:fixed}.sal-t td:nth-child(2){width:96px}.sal-t td:nth-child(3){width:104px}.sal-t td:first-child{overflow-wrap:anywhere}
 @media (max-width:520px){.sal-t td:nth-child(2){width:78px}.sal-t td:nth-child(3){width:90px}.sal-t{font-size:14px}.sal-t input{width:58px;padding:0 6px;font-size:14px}.sal-t td{padding-right:4px}.sal-t td:first-child{word-break:break-word}}
@@ -870,11 +871,11 @@ function budEdit(b){const k=b.dataset.k,cur=pnum(b.textContent),inp=document.cre
  inp.addEventListener('keydown',e=>{if(e.key==='Enter')fin(true);if(e.key==='Escape')fin(false)});inp.addEventListener('blur',()=>fin(true))}
 function renderSalary(S){const el=$('#budSal');S=S||salCalc();const changed=Object.keys(BUD).length>0;
  const vis=S.rows.filter(r=>['post','extra','bonus','ftr','fgr'].includes(r.k));
- el.innerHTML=`<div class="calc-top"><div><h3 style="margin:0">Salary (Emanuele)</h3><p class="small muted" style="margin:2px 0 0">Change hours, STI, Extra and Bonus to see your net salary (not saved). Tap Fastlønn, Ringeliste or the F.penger lines to change them in your sheet.</p></div><button type="button" class="btn" id="salReset"${changed?'':' disabled'}>Reset</button></div>
+ el.innerHTML=`<div class="calc-top"><h3 style="margin:0">Salary (Emanuele)</h3><button type="button" class="btn" id="salReset"${changed?'':' disabled'}>Reset</button></div>
  <table class="sal-t"><tbody>${vis.map(r=>{const hasRate=ok(r.rate)&&r.k==='post',editAmt=!hasRate&&(r.k==='extra'||r.k==='bonus'||SAL_WHATIF.test(r.name)),inSheet=!hasRate&&SAL_SHEET.test(r.name);
   const cur=hasRate?(r.ov!=null?r.ov:(ok(r.hours)?r.hours:0)):r.val;
   return `<tr><td>${esc(r.name)}${hasRate?`<div class="small muted">${esc(money(r.rate))} / h</div>`:''}</td>
-   <td class="n">${hasRate||editAmt?`<input type="text" inputmode="decimal" data-sal="${esc(r.name)}" value="${esc(NB(cur,0,2))}" class="${r.ov!=null?'chg':''}" aria-label="${esc(r.name)} ${hasRate?'hours':'amount'}">${hasRate?' <span class="small muted">h</span>':''}`:''}</td>
+   <td class="n">${hasRate||editAmt?`<input type="text" inputmode="decimal" data-sal="${esc(r.name)}" value="${esc(NB(cur,0,2))}" class="${r.ov!=null?'chg':''}" aria-label="${esc(r.name)} ${hasRate?'hours':'amount'}"><span class="u">${hasRate?'h':''}</span>`:''}</td>
    <td class="n">${r.k==='ftr'&&r.val?'−':''}${inSheet?`<button type="button" class="bud-v" data-k="${esc('s:'+r.name)}" aria-label="Change ${esc(r.name)}">${esc(money(r.val))}</button>`:esc(money(r.val))}</td></tr>`}).join('')}
   <tr class="sum"><td>Tax base</td><td></td><td class="n">${esc(money(S.base))}</td></tr>
   <tr class="sum"><td>Gross salary</td><td></td><td class="n">${esc(money(S.gross))}</td></tr>

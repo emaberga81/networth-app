@@ -827,7 +827,7 @@ function renderCalc(){if(!$('#calcGrid'))return;const tp=document.querySelector(
 let BUD={},BUDV={}; // what-if salary inputs and edited amounts (kept until Reset or the app closes)
 const salKind=n=>/tax base/i.test(n)?'base':/^gross salary\s*$/i.test(n)?'gross':/^taxes$/i.test(n)?'tax':/extra tax/i.test(n)?'xtax':/net salary/i.test(n)?'net':/^bonus/i.test(n)?'bonus':/grunnlag/i.test(n)?'fgr':/trekk/i.test(n)?'ftr':/^extra$/i.test(n)?'extra':'post';
 // same rules as the sheet: tax from TaxTable on the tax base rounded up to 100, half tax from 15 Oct to 13 Nov
-const SAL_SHEET=/^(fastl[øo]nn|ringeliste|f\.?\s*penger\s+(trekk|grunnlag))/i,SAL_WHATIF=/^sti$/i;
+const SAL_SHEET=/^(fastl[øo]nn|ringeliste|extra|f\.?\s*penger\s+(trekk|grunnlag))$|^f\.?\s*penger\s+(trekk|grunnlag)/i,SAL_WHATIF=/^sti$/i;
 function salCalc(){const B=m.bud,rows=B.sal.map(r=>{const k=salKind(r.name),o=BUD[r.name],edit=k==='post'||k==='extra'||k==='bonus',sv=BUDV['s:'+r.name];
   const v=k==='post'&&ok(r.rate)?r.rate*(o!=null?o:(ok(r.hours)?r.hours:0)):(sv!=null?sv:(o!=null&&edit&&!ok(r.rate)?o:r.v));return {...r,k,val:ok(v)?v:0,ov:o}});
  const g=k=>rows.filter(r=>r.k===k).reduce((a,r)=>a+r.val,0),ftr=g('ftr');
@@ -872,7 +872,7 @@ function budEdit(b){const k=b.dataset.k,cur=pnum(b.textContent),inp=document.cre
 function renderSalary(S){const el=$('#budSal');S=S||salCalc();const changed=Object.keys(BUD).length>0;
  const vis=S.rows.filter(r=>['post','extra','bonus','ftr','fgr'].includes(r.k));
  el.innerHTML=`<div class="calc-top"><h3 style="margin:0">Salary (Emanuele)</h3><button type="button" class="btn" id="salReset"${changed?'':' disabled'}>Reset</button></div>
- <table class="sal-t"><tbody>${vis.map(r=>{const hasRate=ok(r.rate)&&r.k==='post',editAmt=!hasRate&&(r.k==='extra'||r.k==='bonus'||SAL_WHATIF.test(r.name)),inSheet=!hasRate&&SAL_SHEET.test(r.name);
+ <table class="sal-t"><tbody>${vis.map(r=>{const hasRate=ok(r.rate)&&r.k==='post',editAmt=!hasRate&&(r.k==='bonus'||SAL_WHATIF.test(r.name)),inSheet=!hasRate&&SAL_SHEET.test(r.name);
   const cur=hasRate?(r.ov!=null?r.ov:(ok(r.hours)?r.hours:0)):r.val;
   return `<tr><td>${esc(r.name)}${hasRate?`<div class="small muted">${esc(money(r.rate))} / h</div>`:''}</td>
    <td class="n">${hasRate||editAmt?`<input type="text" inputmode="decimal" data-sal="${esc(r.name)}" value="${esc(NB(cur,0,2))}" class="${r.ov!=null?'chg':''}" aria-label="${esc(r.name)} ${hasRate?'hours':'amount'}"><span class="u">${hasRate?'h':''}</span>`:''}</td>

@@ -67,7 +67,7 @@ section[hidden]{display:none}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-areas:'a c' 's c';grid-template-rows:auto 1fr;align-items:start;column-gap:clamp(20px,3vw,44px);row-gap:0}.pf{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,44px)}.ha{grid-area:a}.hs{grid-area:s}.hk{grid-area:k}.hc{grid-area:c}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 20px;margin-top:22px}
-.kpi .v{font-size:clamp(22px,2.4vw,28px);font-weight:800;white-space:nowrap}#rangeKpis .v,#budKpis .v{font-size:clamp(17px,4.6vw,28px)}
+.kpi .v{font-size:clamp(22px,2.4vw,28px);font-weight:800;white-space:nowrap}#rangeKpis .v,#budKpis .v,#pKpis .v{font-size:clamp(17px,4.6vw,28px)}
 .kpi .l{font-size:13px;color:var(--ink2)}
 .big{font-size:clamp(40px,6vw,64px);font-weight:800;line-height:1;white-space:nowrap;margin-top:18px}
 .chg{font-weight:600;margin-top:8px}
@@ -248,21 +248,23 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 </div></section>
 
 <section id="investments" class="band">
-<div class="wrap pf">
- <div class="pfa">
-  <div class="seg" role="group" aria-label="Which investments" id="pViewSeg" style="margin-bottom:18px"></div>
-  
-  <p class="muted small" style="margin:6px 0 14px" id="pSub">Stocks and bonds in your own accounts, excluding pensions</p>
-  <div class="seg" role="group" aria-label="Portfolio time range" id="pRangeSeg"></div>
-  <div class="big" id="pValue" style="font-size:clamp(32px,4.4vw,44px)">–</div>
+<div class="wrap hero">
+ <div class="ha">
+  <div class="seg" role="group" aria-label="Which investments" id="pViewSeg"></div>
+  <h1 style="margin-top:22px">Investments</h1>
+  <div class="big" id="pValue">–</div>
   <div class="chg" id="pChg"></div>
-  <div class="kpis" id="pKpis" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))"></div>
  </div>
- <div class="pfc">
+ <div class="hs">
+  <div class="kpis" id="pKpis" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px;margin-top:28px"></div>
+  <div class="scroll" id="pParts" style="margin-top:18px"></div>
+  <p class="small muted" id="pSub" style="margin:16px 0 0"></p>
+  <p class="small muted" id="pNote" style="margin:8px 0 0"></p>
+ </div>
+ <div class="hc">
+  <div class="seg" role="group" aria-label="Portfolio time range" id="pRangeSeg"></div>
   <div class="legend" id="pLegend"></div>
   <div class="fig" id="pFig"><svg role="img" aria-label="Portfolio value and money paid in"></svg><div class="tip"></div></div>
-  <div class="scroll" id="pParts"></div>
-  <p class="small muted" id="pNote" style="margin:10px 0 0"></p>
  </div>
 </div>
 </section>
@@ -637,7 +639,7 @@ function renderPortInc(){
  const now=last.T,start=first.T,chg=now-start,pc=start?chg/start*100:NaN,dep=last.paid-first.paid,mkt=chg-dep,ret=mkt/(start+Math.max(0,dep))*100;
  const phrase=rg==='MAX'||trunc?'since '+lab(first):RANGES[rg];
  $('#pValue').textContent=money(now);
- $('#pChg').innerHTML=`<span class="${cls(chg)}">${esc(money(chg,'NOK',true))}${dep>start||!ok(pc)?'':' ('+esc(pct(pc))+')'}</span> <span class="muted">value change ${esc(phrase)}</span>`;
+ $('#pChg').innerHTML=`<span class="${cls(chg)}">${esc(money(chg,'NOK',true))} ${esc(phrase)}</span>`;
  $('#pKpis').innerHTML=[[short(start),'Start · '+slab(first),''],[ok(dep)?money(dep,'NOK',true):'–','You paid in',''],[ok(mkt)?money(mkt,'NOK',true):'–','Market return',cls(mkt)],
   [ok(ret)?pct(ret):'–','Return on money invested',cls(ret)]]
   .map(([v,l,k])=>`<div class="kpi" style="margin-top:22px"><div class="v ${k}" style="font-size:20px">${esc(v)}</div><div class="l">${esc(l)}</div></div>`).join('');
@@ -669,7 +671,7 @@ function renderPort(){
  const phrase=rg==='MAX'||trunc?'since '+lab(first):RANGES[rg];
  
  $('#pValue').textContent=money(now);
- $('#pChg').innerHTML=`<span class="${cls(chg)}">${esc(money(chg,'NOK',true))}${dep>start?'':' ('+esc(pct(pc))+')'}</span> <span class="muted">value change ${esc(phrase)}</span>`;
+ $('#pChg').innerHTML=`<span class="${cls(chg)}">${esc(money(chg,'NOK',true))} ${esc(phrase)}</span>`;
  $('#pKpis').innerHTML=[[short(start),'Start · '+slab(first),''],[ok(dep)?money(dep,'NOK',true):'–','You paid in',''],[ok(mkt)?money(mkt,'NOK',true):'–','Market return',cls(mkt)],
   [ok(ret)?pct(ret):'–','Return on money invested',cls(ret)]]
   .map(([v,l,k])=>`<div class="kpi" style="margin-top:22px"><div class="v ${k}" style="font-size:20px">${esc(v)}</div><div class="l">${esc(l)}</div></div>`).join('');

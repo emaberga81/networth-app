@@ -152,7 +152,7 @@ body.locked{overflow:hidden}body.locked>nav,body.locked>header,body.locked>main>
 .row2{display:flex;gap:10px;align-items:center}.row2 .fi{flex:1}
 .bud-l{list-style:none;margin:8px 0 0;padding:0}.bud-l li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--rule);font-size:15px}.bud-l li b{white-space:nowrap}
 .bud-l li.tot{font-weight:700;border-top:2px solid var(--ink)}.bud-l li.z{display:none}.bud-l.showz li.z{display:flex;color:var(--ink2)}
-.bud-v{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;cursor:pointer;text-align:right}.bud-v b{border-bottom:1px dashed transparent}.bud-v:hover b,.bud-v:focus-visible b{border-bottom-color:var(--ink2)}
+.sal-t .bud-v{font-weight:inherit;border-bottom:1px dashed var(--ink2)}.bud-v{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;cursor:pointer;text-align:right}.bud-v b{border-bottom:1px dashed transparent}.bud-v:hover b,.bud-v:focus-visible b{border-bottom-color:var(--ink2)}
 .bud-in{width:120px;min-height:34px;margin:-6px 0;padding:0 8px;border-radius:8px;border:1px solid var(--c2);background:var(--bg);color:var(--ink);font:inherit;font-size:15px;font-weight:700;text-align:right}
 .bud-more{background:none;border:0;padding:6px 0 0;color:var(--ink2);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline}
 .sal-t{width:100%;border-collapse:collapse;margin-top:10px;font-size:15px}.sal-t td{padding:8px 6px 8px 0;border-top:1px solid var(--rule);vertical-align:middle}.sal-t td.n{text-align:right;white-space:nowrap}
@@ -826,8 +826,9 @@ function renderCalc(){if(!$('#calcGrid'))return;const tp=document.querySelector(
 let BUD={},BUDV={}; // what-if salary inputs and edited amounts (kept until Reset or the app closes)
 const salKind=n=>/tax base/i.test(n)?'base':/^gross salary\s*$/i.test(n)?'gross':/^taxes$/i.test(n)?'tax':/extra tax/i.test(n)?'xtax':/net salary/i.test(n)?'net':/^bonus/i.test(n)?'bonus':/grunnlag/i.test(n)?'fgr':/trekk/i.test(n)?'ftr':/^extra$/i.test(n)?'extra':'post';
 // same rules as the sheet: tax from TaxTable on the tax base rounded up to 100, half tax from 15 Oct to 13 Nov
-function salCalc(){const B=m.bud,rows=B.sal.map(r=>{const k=salKind(r.name),o=BUD[r.name],edit=k==='post'||k==='extra'||k==='bonus';
-  const v=k==='post'&&ok(r.rate)?r.rate*(o!=null?o:(ok(r.hours)?r.hours:0)):(o!=null&&edit&&!ok(r.rate)?o:r.v);return {...r,k,val:ok(v)?v:0,ov:o}});
+const SAL_SHEET=/^(fastl[øo]nn|ringeliste|f\.?\s*penger\s+trekk)/i,SAL_WHATIF=/^sti$/i;
+function salCalc(){const B=m.bud,rows=B.sal.map(r=>{const k=salKind(r.name),o=BUD[r.name],edit=k==='post'||k==='extra'||k==='bonus',sv=BUDV['s:'+r.name];
+  const v=k==='post'&&ok(r.rate)?r.rate*(o!=null?o:(ok(r.hours)?r.hours:0)):(sv!=null?sv:(o!=null&&edit&&!ok(r.rate)?o:r.v));return {...r,k,val:ok(v)?v:0,ov:o}});
  const g=k=>rows.filter(r=>r.k===k).reduce((a,r)=>a+r.val,0),ftr=g('ftr');
  const base=g('post')+g('extra')-ftr,gross=base-g('extra'),now=new Date(),mo=now.getMonth()+1,dd=now.getDate(),half=(mo===10&&dd>=15)||(mo===11&&dd<=13);
  const ceil=Math.ceil(base/100)*100,hit=B.tax.find(([a])=>a===ceil);let tax=hit?hit[1]:NaN;if(ok(tax)&&half)tax/=2;
@@ -860,7 +861,7 @@ function renderBudget(){const B=m.bud,g=$('#budGrid');if(!g)return;
 async function budSave(k,v){const msg=$('#budMsg');if(MODE!=='feed'){return}
  const g=k.slice(0,1),name=k.slice(2);msg.className='small muted';msg.textContent='Saving '+name+'…';
  try{await postFeed({action:'budget',items:[{g,name,value:v}]});
-  const B=m.bud,list=g==='f'?B.fixed:g==='b'?B.bills:B.inn,r=list.find(x=>x.name===name);if(r)r.v=v;if(BUDV[k]===v)delete BUDV[k];
+  const B=m.bud,list=g==='f'?B.fixed:g==='b'?B.bills:g==='s'?B.sal:B.inn,r=list.find(x=>x.name===name);if(r)r.v=v;if(BUDV[k]===v)delete BUDV[k];
   msg.className='small msg-ok';msg.textContent=`Saved: ${name} is now ${money(v)} in your sheet.`;renderBudget();setTimeout(()=>fetchFeed(true),400)}
  catch(e){msg.className='small msg-bad';msg.textContent=`Couldn’t save ${name} to the sheet (${e.message}). It’s only changed here for now.`;renderBudget()}}
 function budEdit(b){const k=b.dataset.k,cur=pnum(b.textContent),inp=document.createElement('input');inp.type='text';inp.inputMode='decimal';inp.className='bud-in';inp.value=ok(cur)?String(cur):'';inp.setAttribute('aria-label',b.getAttribute('aria-label'));
@@ -869,12 +870,12 @@ function budEdit(b){const k=b.dataset.k,cur=pnum(b.textContent),inp=document.cre
  inp.addEventListener('keydown',e=>{if(e.key==='Enter')fin(true);if(e.key==='Escape')fin(false)});inp.addEventListener('blur',()=>fin(true))}
 function renderSalary(S){const el=$('#budSal');S=S||salCalc();const changed=Object.keys(BUD).length>0;
  const vis=S.rows.filter(r=>['post','extra','bonus','ftr','fgr'].includes(r.k));
- el.innerHTML=`<div class="calc-top"><div><h3 style="margin:0">Salary (Emanuele)</h3><p class="small muted" style="margin:2px 0 0">Change hours to see your net salary. Nothing is saved to the sheet.</p></div><button type="button" class="btn" id="salReset"${changed?'':' disabled'}>Reset</button></div>
- <table class="sal-t"><tbody>${vis.map(r=>{const hasRate=ok(r.rate)&&r.k==='post',editAmt=!hasRate&&(r.k==='extra'||r.k==='bonus');
+ el.innerHTML=`<div class="calc-top"><div><h3 style="margin:0">Salary (Emanuele)</h3><p class="small muted" style="margin:2px 0 0">Change hours, STI, Extra and Bonus to see your net salary (not saved). Tap Fastlønn, Ringeliste or F.penger trekk to change them in your sheet.</p></div><button type="button" class="btn" id="salReset"${changed?'':' disabled'}>Reset</button></div>
+ <table class="sal-t"><tbody>${vis.map(r=>{const hasRate=ok(r.rate)&&r.k==='post',editAmt=!hasRate&&(r.k==='extra'||r.k==='bonus'||SAL_WHATIF.test(r.name)),inSheet=!hasRate&&SAL_SHEET.test(r.name);
   const cur=hasRate?(r.ov!=null?r.ov:(ok(r.hours)?r.hours:0)):r.val;
   return `<tr><td>${esc(r.name)}${hasRate?`<div class="small muted">${esc(money(r.rate))} / h</div>`:''}</td>
    <td class="n">${hasRate||editAmt?`<input type="text" inputmode="decimal" data-sal="${esc(r.name)}" value="${esc(NB(cur,0,2))}" class="${r.ov!=null?'chg':''}" aria-label="${esc(r.name)} ${hasRate?'hours':'amount'}">${hasRate?' <span class="small muted">h</span>':''}`:''}</td>
-   <td class="n">${r.k==='ftr'&&r.val?'−':''}${esc(money(r.val))}</td></tr>`}).join('')}
+   <td class="n">${r.k==='ftr'&&r.val?'−':''}${inSheet?`<button type="button" class="bud-v" data-k="${esc('s:'+r.name)}" aria-label="Change ${esc(r.name)}">${esc(money(r.val))}</button>`:esc(money(r.val))}</td></tr>`}).join('')}
   <tr class="sum"><td>Tax base</td><td></td><td class="n">${esc(money(S.base))}</td></tr>
   <tr class="sum"><td>Gross salary</td><td></td><td class="n">${esc(money(S.gross))}</td></tr>
   <tr><td>Tax${S.half?' <span class="small muted">(half tax this month)</span>':''}</td><td></td><td class="n">${ok(S.tax)?'−'+esc(money(S.tax)):'<span class="muted">not in table</span>'}</td></tr>
@@ -882,6 +883,7 @@ function renderSalary(S){const el=$('#budSal');S=S||salCalc();const changed=Obje
   <tr class="net"><td>Net salary</td><td></td><td class="n">${esc(money(S.net))}</td></tr></tbody></table>
  ${S.noTax?'<p class="small muted">The tax base is outside your TaxTable, so tax is left out.</p>':''}`;
  $('#salReset').onclick=()=>{BUD={};renderBudget()};
+ el.querySelectorAll('.bud-v').forEach(b=>b.onclick=()=>budEdit(b));
  el.querySelectorAll('input[data-sal]').forEach(inp=>{inp.addEventListener('change',()=>{const v=pnum(inp.value);if(ok(v)&&v>=0)BUD[inp.dataset.sal]=v;else delete BUD[inp.dataset.sal];renderBudget()});
   inp.addEventListener('keydown',e=>{if(e.key==='Enter')inp.blur()})})}
 function renderAlloc(){

@@ -228,7 +228,7 @@ function batch_(req) {
 /* What a buy or sale changes, exactly like doing it by hand:
  *   - Current_Year, share row of the fund, this month's cell: IFERROR((145), N81) -> IFERROR((148), N81)
  *   - the later months of that row get the same new count
- *   - Homeassistant, GAV column: (old units × old GAV + cost in NOK) ÷ new units (sales keep the GAV)
+ *   - Homeassistant, GAV column: (old units × old GAV + units × price in NOK) ÷ new units – fees left out, like Nordnet (sales keep the GAV)
  *   - optional pension booking (Telia or Jannicke) for that fund */
 function tradeStep_(pd, t) {
   const sell = t.action === 'sell';
@@ -258,7 +258,8 @@ function tradeStep_(pd, t) {
   let newGav = gav, realised = null;
   if (sell) realised = Math.round((amount - units * gav) * 100) / 100;
   else {
-    newGav = Math.round(((oldShares * gav) + amount) / newShares * 1000) / 1000;
+    const gavCost = Number(t.gavNOK) > 0 ? Number(t.gavNOK) : amount; // units × price without fees (older app versions send only the amount)
+    newGav = Math.round(((oldShares * gav) + gavCost) / newShares * 1000) / 1000;
     pd.set(p.gavCell, gav, newGav, p.name + ' · average cost (GAV)');
   }
 

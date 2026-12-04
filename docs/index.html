@@ -67,7 +67,7 @@ section[hidden]{display:none}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-areas:'a c' 's c';grid-template-rows:auto 1fr;align-items:start;column-gap:clamp(20px,3vw,44px);row-gap:0}.pf{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,44px)}.ha{grid-area:a}.hs{grid-area:s}.hk{grid-area:k}.hc{grid-area:c}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 20px;margin-top:22px}
-.kpi .v{font-size:clamp(22px,2.4vw,28px);font-weight:800;white-space:nowrap}#rangeKpis .v{font-size:clamp(17px,4.6vw,28px)}
+.kpi .v{font-size:clamp(22px,2.4vw,28px);font-weight:800;white-space:nowrap}#rangeKpis .v,#budKpis .v{font-size:clamp(17px,4.6vw,28px)}
 .kpi .l{font-size:13px;color:var(--ink2)}
 .big{font-size:clamp(40px,6vw,64px);font-weight:800;line-height:1;white-space:nowrap;margin-top:18px}
 .chg{font-weight:600;margin-top:8px}
@@ -150,6 +150,15 @@ body.locked{overflow:hidden}body.locked>nav,body.locked>header,body.locked>main>
 .bprev{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px;padding:14px;border-radius:12px;background:var(--panel)}.bprev b{display:block;font-size:17px;white-space:nowrap}.bprev span{font-size:12px;color:var(--ink2)}
 .chg-list{list-style:none;margin:10px 0 0;padding:0;font-size:14px}.chg-list li{padding:8px 0;border-bottom:1px solid var(--rule)}.chg-list code{font-size:13px;overflow-wrap:anywhere}
 .row2{display:flex;gap:10px;align-items:center}.row2 .fi{flex:1}
+.bud-l{list-style:none;margin:8px 0 0;padding:0}.bud-l li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--rule);font-size:15px}.bud-l li b{white-space:nowrap}
+.bud-l li.tot{font-weight:700;border-top:2px solid var(--ink)}.bud-l li.z{display:none}.bud-l.showz li.z{display:flex;color:var(--ink2)}
+.bud-more{background:none;border:0;padding:6px 0 0;color:var(--ink2);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline}
+.sal-t{width:100%;border-collapse:collapse;margin-top:10px;font-size:15px}.sal-t td{padding:8px 6px 8px 0;border-top:1px solid var(--rule);vertical-align:middle}.sal-t td.n{text-align:right;white-space:nowrap}
+.sal-t tr.sum td{font-weight:700}.sal-t tr.net td{font-weight:800;font-size:17px;border-top:2px solid var(--ink)}
+.sal-t input{width:84px;min-height:40px;padding:0 8px;border-radius:10px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);font:inherit;font-size:15px;text-align:right}
+.sal-t input.chg{border-color:var(--c2);box-shadow:0 0 0 1px var(--c2)}
+.sal-t{table-layout:fixed}.sal-t td:nth-child(2){width:96px}.sal-t td:nth-child(3){width:104px}.sal-t td:first-child{overflow-wrap:anywhere}
+@media (max-width:520px){.sal-t td:nth-child(2){width:78px}.sal-t td:nth-child(3){width:90px}.sal-t{font-size:14px}.sal-t input{width:58px;padding:0 6px;font-size:14px}.sal-t td{padding-right:4px}.sal-t td:first-child{word-break:break-word}}
 .privBtn .ec{display:none}html.priv .privBtn .eo{display:none}html.priv .privBtn .ec{display:block}main{position:relative}.eyebar{position:absolute;top:0;left:0;right:0;z-index:2;padding:8px max(5vw,16px) 0;pointer-events:none}.eyebar .wrap{display:flex;justify-content:flex-end}.eyebar .privBtn{pointer-events:auto}main .st{padding-right:52px}:root{--eyegap:max(0px,calc(60px - clamp(28px,4vw,56px)))}
 html.priv :is(.mny,svg text.mny,#holdTbl td:nth-child(n+2):nth-child(-n+6)){filter:blur(7px)}
 .calc-strip{position:sticky;top:var(--toph,60px);z-index:3;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:12px -6px 0;padding:8px 6px;border-radius:12px;background:var(--panel);box-shadow:0 1px 0 var(--rule)}.calc-strip div{text-align:center;min-width:0}.calc-strip span{display:block;font-size:11px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.calc-strip b{display:block;font-size:15px}.calc-strip i{display:block;font-style:normal;font-size:11px;font-weight:600}
@@ -282,6 +291,13 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
  <div class="kpis" id="histKpis" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))"></div>
 </div></section>
 
+<section id="budget" class="band" hidden><div class="wrap">
+ <div class="st" style="--l:var(--c2)"><i></i><div><h2>Budget</h2><p>Money in and out each month, from your Recurring Expenses tab.</p></div></div>
+ <div class="kpis" id="budKpis" style="grid-template-columns:repeat(3,auto);justify-content:space-between;max-width:620px;gap:18px 14px;margin-top:4px"></div>
+ <div class="grid3" id="budGrid" style="margin-top:clamp(20px,3vw,32px);grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))"></div>
+ <div class="card" id="budSal" style="margin-top:clamp(20px,3vw,32px)"></div>
+</div></section>
+
 <section id="fire" class="band"><div class="wrap">
  <div class="metro" id="metro" style="margin-top:var(--eyegap)"><svg role="img" aria-label="Progress towards financial independence" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible"></svg></div>
  <h2 id="fireTitle" style="margin-top:clamp(18px,3vw,28px)">FIRE</h2><p id="fireSub" class="muted" style="margin:6px 0 0;max-width:70ch"></p>
@@ -359,7 +375,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 {
 const BUILD='pages', SID='', SERVER='Google Sheets';
 let MODE='snapshot',feedErr='',feedAt=null;
-const R={hold:'Homeassistant!A1:L80',assets:'Homeassistant_Assets!A1:C30',nw:'Homeassistant_NW!A1:E10',priv:'Homeassistant_Private!A1:F15',countries:'Homeassistant_Countries!A1:C150',regions:'Homeassistant_Regions!A1:B20',group:'Homeassistant_Assetgroup!A1:B20',profit:'Homeassistant_Profit!A1:D200',alloc:'Asset_Allocation!A1:K120',year:'Current_Year!A1:R400',overview:'Overview!A60:Q300',pension:'Historical_Innskuddspensjon!A1:P200',hps:'Historical_Private_Stocks!A1:J300',xc:'Regions!A1:Z400',xi:'Industries!A1:Z200'};
+const R={hold:'Homeassistant!A1:L80',assets:'Homeassistant_Assets!A1:C30',nw:'Homeassistant_NW!A1:E10',priv:'Homeassistant_Private!A1:F15',countries:'Homeassistant_Countries!A1:C150',regions:'Homeassistant_Regions!A1:B20',group:'Homeassistant_Assetgroup!A1:B20',profit:'Homeassistant_Profit!A1:D200',alloc:'Asset_Allocation!A1:K120',year:'Current_Year!A1:R400',overview:'Overview!A60:Q300',pension:'Historical_Innskuddspensjon!A1:P200',hps:'Historical_Private_Stocks!A1:J300',xc:'Regions!A1:Z400',xi:'Industries!A1:Z200',re:"'Recurring Expenses'!A1:L40",tax:'TaxTable!A1:B2000'};
 const SNAP_DATE='29 Nov 2026';
 const raw=JSON.parse(document.getElementById('snap').textContent);
 const live=new Set(),want=new Map(Object.entries(R)); let stamp=null, mcp=null;
@@ -443,6 +459,14 @@ function M(){
     if(!n){if(String(grid[k+1]?.[j]??'').trim()&&k>i+1&&String(grid[k+1]?.[j]??'').trim()!==first&&!ok(num(grid[k]?.[j+1])))continue;break}
     if(ok(v))w[n]=(w[n]||0)+v}
    out.push({name:c,ticker:/^[A-Z0-9]{3,6}$/.test(tk)?tk:'',w})}}return out};
+ // budget (Recurring Expenses): expenses A/B, salary E–H, money in K/L
+ {const R=rowsOf('re'),c=(r,j)=>String(R[r]?.[j]??'').trim(),B={fixed:[],bills:[],sal:[],inn:[],ok:R.length>1};
+  let grp='fixed';for(let i=1;i<R.length;i++){const n=c(i,0),v=num(R[i]?.[1]);if(!n)continue;
+   if(/^total recurring/i.test(n)){B.fixedTot=v;grp='bills';continue}if(/^total$/i.test(n)){B.outTot=v;break}
+   B[grp].push({name:n,v:ok(v)?v:0})}
+  for(let i=1;i<R.length;i++){const n=c(i,4);if(!n)continue;B.sal.push({name:n,rate:num(R[i]?.[5]),hours:num(R[i]?.[6]),v:num(R[i]?.[7])})}
+  for(let i=1;i<R.length;i++){const n=c(i,10),v=num(R[i]?.[11]);if(!n)continue;if(/^total$/i.test(n))break;B.inn.push({name:n,v})}
+  B.tax=rowsOf('tax').map(r=>[num(r[0]),num(r[1])]).filter(([a,b])=>ok(a)&&ok(b));m.bud=B}
  m.xc=xblocks(rowsOf('xc'),'USA');m.xi=xblocks(rowsOf('xi'),'Technology');
  // history
  // quarter-end dates come as 31/12/2021 or 3/31/2021: the part above 12 is the day
@@ -795,6 +819,52 @@ function renderCalc(){if(!$('#calcGrid'))return;const tp=document.querySelector(
    const row=sl.closest('li').querySelector('.calc-row .vl'),h=m.hold.find(x=>x.ticker===t);row.innerHTML=`<b>${esc(money(h.value+v))}</b><span class="${v>0?'up':v<0?'down':'muted'}">${v?esc(money(v,'NOK',true)):'no change'}</span>`;
    cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>renderCalcExpo())})}
  const rs=$('#calcReset');if(rs)rs.onclick=()=>{CALC.d={};renderCalcList();renderCalcExpo()}}
+/* ---------- budget page: Recurring Expenses, with a what-if salary (nothing is saved) ---------- */
+let BUD={};
+const salKind=n=>/tax base/i.test(n)?'base':/^gross salary\s*$/i.test(n)?'gross':/^taxes$/i.test(n)?'tax':/extra tax/i.test(n)?'xtax':/net salary/i.test(n)?'net':/^bonus/i.test(n)?'bonus':/grunnlag/i.test(n)?'fgr':/trekk/i.test(n)?'ftr':/^extra$/i.test(n)?'extra':'post';
+// same rules as the sheet: tax from TaxTable on the tax base rounded up to 100, half tax from 15 Oct to 13 Nov
+function salCalc(){const B=m.bud,rows=B.sal.map(r=>{const k=salKind(r.name),o=BUD[r.name],edit=k==='post'||k==='extra'||k==='bonus';
+  const v=k==='post'&&ok(r.rate)?r.rate*(o!=null?o:(ok(r.hours)?r.hours:0)):(o!=null&&edit&&!ok(r.rate)?o:r.v);return {...r,k,val:ok(v)?v:0,ov:o}});
+ const g=k=>rows.filter(r=>r.k===k).reduce((a,r)=>a+r.val,0),ftr=g('ftr');
+ const base=g('post')+g('extra')-ftr,gross=base-g('extra'),now=new Date(),mo=now.getMonth()+1,dd=now.getDate(),half=(mo===10&&dd>=15)||(mo===11&&dd<=13);
+ const ceil=Math.ceil(base/100)*100,hit=B.tax.find(([a])=>a===ceil);let tax=hit?hit[1]:NaN;if(ok(tax)&&half)tax/=2;
+ const xtax=g('xtax'),net=gross-(ok(tax)?tax:0)-xtax+g('bonus')+g('fgr');
+ return {rows,base,gross,tax,xtax,net,half,noTax:!hit}}
+function renderBudget(){const B=m.bud,g=$('#budGrid');if(!g)return;
+ if(!B||!B.ok){$('#budKpis').innerHTML='';g.innerHTML='<p class="muted">No data from the Recurring Expenses tab yet.</p>';$('#budSal').innerHTML='';return}
+ const S=salCalc(),sheetNet=(B.sal.find(r=>salKind(r.name)==='net')||{}).v;
+ // money in: the row that is your net salary follows the what-if
+ const inn=B.inn.map(r=>({...r,v:ok(sheetNet)&&Math.abs(r.v-sheetNet)<1?S.net:r.v,sal:ok(sheetNet)&&Math.abs(r.v-sheetNet)<1}));
+ const tin=inn.reduce((a,r)=>a+(ok(r.v)?r.v:0),0),fx=B.fixed.reduce((a,r)=>a+r.v,0),bl=B.bills.reduce((a,r)=>a+r.v,0),out=fx+bl,bal=tin-out;
+ $('#budKpis').innerHTML=[[money(tin),'In'],[money(out),'Out'],[money(bal,'NOK',true),'Balance',cls(bal)]].map(([v,l,c])=>`<div class="kpi"><div class="v ${c||''}">${esc(v)}</div><div class="l">${esc(l)}</div></div>`).join('');
+ const list=(items,tot,totName)=>{const z=items.filter(r=>!r.v).length;return `<ul class="bud-l">${items.map(r=>`<li class="${r.v?'':'z'}"><span>${esc(r.name)}${r.sal?' <span class="small muted">· net salary</span>':''}</span><b>${esc(money(r.v))}</b></li>`).join('')}<li class="tot"><span>${esc(totName)}</span><b>${esc(money(tot))}</b></li></ul>${z?`<button type="button" class="bud-more" data-z>Show ${z} at 0 kr</button>`:''}`};
+ const keep=g.querySelector('.exs')?.scrollLeft||0;
+ g.innerHTML=`<div class="card"><h3>Money in</h3>${list(inn,tin,'Total in')}</div>
+  <div class="card"><h3>Recurring</h3>${list(B.fixed,fx,'Total recurring')}</div>
+  <div class="card"><h3>Bills &amp; credit cards</h3>${list(B.bills,bl,'Total bills & cards')}</div>
+  <div class="card slidecard"><div class="exh"><h3>Where it goes</h3><div class="exnav"><button type="button" data-dir="-1" aria-label="Previous" disabled>${slideArrow(0)}</button><span class="dots" aria-hidden="true"><i class="on"></i><i></i></span><button type="button" data-dir="1" aria-label="Next">${slideArrow(1)}</button></div></div>
+   <div class="exs" tabindex="0" aria-label="Where the money goes: chart and in vs out"><div class="exslide">${donut([...B.fixed,...B.bills].map(r=>({name:r.name,v:r.v})),v=>money(v))}</div>
+   <div class="exslide">${bars([{name:'In',v:tin,color:'var(--c1)'},{name:'Out',v:out,color:'var(--c3)'}],{fmt:v=>money(v)})}</div></div></div>`;
+ wireSlides(g);if(keep)g.querySelector('.exs').scrollLeft=keep;
+ g.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{const ul=b.previousElementSibling,on=ul.classList.toggle('showz');b.textContent=on?'Hide the ones at 0 kr':`Show ${ul.querySelectorAll('li.z').length} at 0 kr`});
+ renderSalary(S)}
+function renderSalary(S){const el=$('#budSal');S=S||salCalc();const changed=Object.keys(BUD).length>0;
+ const vis=S.rows.filter(r=>['post','extra','bonus','ftr','fgr'].includes(r.k));
+ el.innerHTML=`<div class="calc-top"><div><h3 style="margin:0">Salary (Emanuele)</h3><p class="small muted" style="margin:2px 0 0">Change hours to see your net salary. Nothing is saved to the sheet.</p></div><button type="button" class="btn" id="salReset"${changed?'':' disabled'}>Reset</button></div>
+ <table class="sal-t"><tbody>${vis.map(r=>{const hasRate=ok(r.rate)&&r.k==='post',editAmt=!hasRate&&(r.k==='extra'||r.k==='bonus');
+  const cur=hasRate?(r.ov!=null?r.ov:(ok(r.hours)?r.hours:0)):r.val;
+  return `<tr><td>${esc(r.name)}${hasRate?`<div class="small muted">${esc(money(r.rate))} / h</div>`:''}</td>
+   <td class="n">${hasRate||editAmt?`<input type="text" inputmode="decimal" data-sal="${esc(r.name)}" value="${esc(NB(cur,0,2))}" class="${r.ov!=null?'chg':''}" aria-label="${esc(r.name)} ${hasRate?'hours':'amount'}">${hasRate?' <span class="small muted">h</span>':''}`:''}</td>
+   <td class="n">${r.k==='ftr'&&r.val?'−':''}${esc(money(r.val))}</td></tr>`}).join('')}
+  <tr class="sum"><td>Tax base</td><td></td><td class="n">${esc(money(S.base))}</td></tr>
+  <tr class="sum"><td>Gross salary</td><td></td><td class="n">${esc(money(S.gross))}</td></tr>
+  <tr><td>Tax${S.half?' <span class="small muted">(half tax this month)</span>':''}</td><td></td><td class="n">${ok(S.tax)?'−'+esc(money(S.tax)):'<span class="muted">not in table</span>'}</td></tr>
+  ${S.xtax?`<tr><td>Extra tax</td><td></td><td class="n">−${esc(money(S.xtax))}</td></tr>`:''}
+  <tr class="net"><td>Net salary</td><td></td><td class="n">${esc(money(S.net))}</td></tr></tbody></table>
+ ${S.noTax?'<p class="small muted">The tax base is outside your TaxTable, so tax is left out.</p>':''}`;
+ $('#salReset').onclick=()=>{BUD={};renderBudget()};
+ el.querySelectorAll('input[data-sal]').forEach(inp=>{inp.addEventListener('change',()=>{const v=pnum(inp.value);if(ok(v)&&v>=0)BUD[inp.dataset.sal]=v;else delete BUD[inp.dataset.sal];renderBudget()});
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter')inp.blur()})})}
 function renderAlloc(){
  let worst=null;
  $('#allocGrid').innerHTML=m.alloc.map(sec=>{const tot=sec.total?.now;
@@ -819,19 +889,19 @@ function renderAlloc(){
 // Doughnut: largest 7 slices in the fixed palette order, the rest folded into "Other" (grey)
 function slideArrow(d){return `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="${d?'M6 3l5 5-5 5':'M10 3L5 8l5 5'}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
 let dnN=0;
-function donut(items){const it=items.filter(x=>ok(x.v)&&x.v>0).sort((a,b)=>b.v-a.v);if(!it.length)return '<p class="muted">No data</p>';
+function donut(items,fmt=v=>pct(v,1,false)){const it=items.filter(x=>ok(x.v)&&x.v>0).sort((a,b)=>b.v-a.v);if(!it.length)return '<p class="muted">No data</p>';
  let sl=it.length>8?[...it.slice(0,7),{name:'Other',v:it.slice(7).reduce((s,x)=>s+x.v,0),other:true}]:it;
  const tot=sl.reduce((s,x)=>s+x.v,0),R=96,r=60,C=100;let a=-Math.PI/2;
  const pt=(ang,rad)=>[(C+rad*Math.cos(ang)).toFixed(2),(C+rad*Math.sin(ang)).toFixed(2)];
  const paths=sl.map((x,i)=>{const da=x.v/tot*Math.PI*2,a1=a+da,lg=da>Math.PI?1:0,[x0,y0]=pt(a,R),[x1,y1]=pt(a1,R),[x2,y2]=pt(a1,r),[x3,y3]=pt(a,r);
   const d=sl.length===1?`M${C} ${C-R}A${R} ${R} 0 1 1 ${C-.01} ${C-R}L${C-.01} ${C-r}A${r} ${r} 0 1 0 ${C} ${C-r}Z`:`M${x0} ${y0}A${R} ${R} 0 ${lg} 1 ${x1} ${y1}L${x2} ${y2}A${r} ${r} 0 ${lg} 0 ${x3} ${y3}Z`;a=a1;
-  const col=x.other?'var(--d0)':`var(--d${i+1})`;x.col=col;return `<path d="${d}" fill="${col}" stroke="var(--gapc,var(--panel))" stroke-width="2" stroke-linejoin="round" data-i="${i}"><title>${esc(x.name)}: ${esc(pct(x.v,1,false))}</title></path>`}).join('');
+  const col=x.other?'var(--d0)':`var(--d${i+1})`;x.col=col;return `<path d="${d}" fill="${col}" stroke="var(--gapc,var(--panel))" stroke-width="2" stroke-linejoin="round" data-i="${i}"><title>${esc(x.name)}: ${esc(fmt(x.v))}</title></path>`}).join('');
  const top=sl[0];
  const mid='dm'+(++dnN);
  return `<div class="dn" data-n="${sl.length}"><svg viewBox="0 0 200 200" role="img" aria-label="Doughnut chart"><defs><mask id="${mid}" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200"><circle class="sweep" cx="100" cy="100" r="78" fill="none" stroke="#fff" stroke-width="44" pathLength="1" stroke-dasharray="1 1" transform="rotate(-90 100 100)"/></mask></defs><g mask="url(#${mid})">${paths}</g>
-   <text x="100" y="98" text-anchor="middle" font-size="22" font-weight="800" fill="var(--ink)" class="dv">${esc(pct(top.v,1,false))}</text>
+   <text x="100" y="98" text-anchor="middle" font-size="22" font-weight="800" fill="var(--ink)" class="dv">${esc(fmt(top.v))}</text>
    <text x="100" y="120" text-anchor="middle" font-size="13" fill="var(--ink2)" class="dl">${esc(top.name.length>14?top.name.slice(0,13)+'…':top.name)}</text></svg>
-  <ul class="dleg">${sl.map((x,i)=>`<li style="--k:${i}" data-i="${i}" title="${esc(x.name)}"><i style="background:${x.col}"></i><span>${esc(x.name)}</span><b>${esc(pct(x.v,1,false))}</b></li>`).join('')}</ul></div>`}
+  <ul class="dleg">${sl.map((x,i)=>`<li style="--k:${i}" data-i="${i}" title="${esc(x.name)}"><i style="background:${x.col}"></i><span>${esc(x.name)}</span><b>${esc(fmt(x.v))}</b></li>`).join('')}</ul></div>`}
 function wireSlides(root){
  root.querySelectorAll('.slidecard').forEach(card=>{const sc=card.querySelector('.exs'),btn=card.querySelectorAll('.exnav button'),dots=card.querySelectorAll('.dots i');
   const idx=()=>Math.round(sc.scrollLeft/Math.max(1,sc.clientWidth));
@@ -899,7 +969,7 @@ function renderStatus(){
 }
 function render(){try{m=M()}catch(e){console.error(e);return}
  try{renderBasket()}catch(e){}
- for(const f of [renderHero,renderOverview,renderPort,renderHoldings,renderAlloc,renderHist,renderFire,renderCalc])try{f()}catch(e){console.error(f.name,e)}
+ for(const f of [renderHero,renderOverview,renderPort,renderHoldings,renderAlloc,renderHist,renderFire,renderCalc,renderBudget])try{f()}catch(e){console.error(f.name,e)}
  renderStatus()}
 let shownAt=Date.now();
 const quiet=()=>{if(Date.now()-shownAt>4000)document.documentElement.classList.add('noanim')};
@@ -1238,7 +1308,7 @@ function tagMoney(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_T
  document.addEventListener('click',e=>{if(e.target.closest('.privBtn'))set(!document.documentElement.classList.contains('priv'))})}
 renderSec();
 render();
-const PAGES=[['overview','Overview','Net worth and what it\u2019s made of','--c1'],['investments','Investments','Return vs money paid in','--c5'],['holdings','Holdings','Every fund, gain and fee','--c2'],['allocation','Allocation','Targets, rebalancing, exposure','--c3'],['history','History','Paid in vs value over time','--c4'],['fire','FIRE','Road to financial independence','--ink'],['calculator','Calculator','What if you move money between ETFs','--c4']];
+const PAGES=[['overview','Overview','Net worth and what it\u2019s made of','--c1'],['investments','Investments','Return vs money paid in','--c5'],['holdings','Holdings','Every fund, gain and fee','--c2'],['allocation','Allocation','Targets, rebalancing, exposure','--c3'],['history','History','Paid in vs value over time','--c4'],['budget','Budget','Money in and out each month','--c2'],['fire','FIRE','Road to financial independence','--ink'],['calculator','Calculator','What if you move money between ETFs','--c4']];
 const drawer=$('#drawer'),scrim=$('#scrim'),mb=$('#menuBtn');
 $('#menu').innerHTML=PAGES.map(([id,t,sub,c])=>`<li><a href="#${id}" style="--l:var(${c})"><i></i><span>${t}<small>${sub}</small></span></a></li>`).join('');
 const openM=o=>{drawer.classList.toggle('on',o);scrim.classList.toggle('on',o);mb.setAttribute('aria-expanded',o);if(o)drawer.querySelector('[aria-current=page]')?.focus();else if(document.activeElement&&drawer.contains(document.activeElement))mb.focus()};

@@ -35,7 +35,9 @@ const RANGES = {
   pension: 'Historical_Innskuddspensjon!A1:P200',
   hps: 'Historical_Private_Stocks!A1:J300',
   xc: 'Regions!A1:Z400',
-  xi: 'Industries!A1:Z200'
+  xi: 'Industries!A1:Z200',
+  re: "'Recurring Expenses'!A1:L40",
+  tax: 'TaxTable!A1:B2000'
 };
 const YEAR_TAB = /^\s*\d{4}\s*$/;   // "2025", "2026", "2027", ...
 const CACHE_SECONDS = 60;

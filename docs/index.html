@@ -1220,7 +1220,7 @@ function openBuy(ticker,from,pre){const h=m.hold.find(x=>x.ticker===ticker);if(!
  const eur=h.cur==='E';B={h,from,side:'buy',step:'form',dep:true,depAmt:'',pen:true,penAmt:'',ccy:eur?'EUR':'NOK',units:'',price:eur&&ok(m.eurnok)?raw2(h.price/m.eurnok):raw2(h.price),rate:ok(m.eurnok)?String(m.eurnok).replace('.',','):'',fees:''};
  if(pre&&pre.units)B.units=String(pre.units).replace('.',',');
  bm.hidden=false;bs.classList.add('on');drawBuy();setTimeout(()=>$('#bUnits')?.focus(),50)}
-// buy: cost = units × price + fees, new GAV = (old units × GAV + cost) ÷ new units
+// buy: cost = units × price + fees, new GAV = (old units × GAV + units × price) ÷ new units – fees left out, like Nordnet
 // sell: proceeds = units × price − fees, GAV unchanged, realised gain = proceeds − units × GAV
 const depCol=h=>h.grp==='Pension'?null:/nordea index/i.test(h.name)?'Innskudd Nordea':'Innskudd Nordnet';
 // pension plans a buy can be booked to: your Telia pension (NRD100) and Jannicke's (STROFF)
@@ -1229,9 +1229,9 @@ const penFund=h=>!!penPlan(h);
 const penAmount=c=>{const v=pnum(B.penAmt);return ok(v)&&v>0?v:Math.round(c.amt)};
 const depAmount=c=>{const v=pnum(B.depAmt);return ok(v)&&v>0?v:Math.round(c.amt)};
 function calc(){const sell=B.side==='sell',u=pnum(B.units),p=pnum(B.price),r=B.ccy==='EUR'?pnum(B.rate):1,fe=ok(pnum(B.fees))?pnum(B.fees):0,h=B.h;
- const gross=u*p*r,amt=sell?gross-fe:gross+fe,ns=sell?h.shares-u:h.shares+u,ng=sell?h.gav:(h.shares*h.gav+amt)/ns,real=sell?amt-u*h.gav:NaN;
+ const gross=u*p*r,amt=sell?gross-fe:gross+fe,ns=sell?h.shares-u:h.shares+u,ng=sell?h.gav:(h.shares*h.gav+gross)/ns,real=sell?amt-u*h.gav:NaN;
  const pn=p*r,dev=ok(h.price)&&h.price>0?(pn/h.price-1)*100:0,tooMany=sell&&u>h.shares+1e-9;
- return {sell,u,amt,ns,ng,real,pn,dev,tooMany,valid:u>0&&p>0&&r>0&&!tooMany&&amt>=0}}
+ return {sell,u,amt,gross,ns,ng,real,pn,dev,tooMany,valid:u>0&&p>0&&r>0&&!tooMany&&amt>=0}}
 const exprOf=v=>{if(v==='')return '(empty)';if(typeof v==='number')return Number.isInteger(v)?NB(v):f2(v,3);const mm=String(v).match(/IFERROR\(\(((?:[^()]|\([^()]*\))*)\)/);return mm?mm[1]:String(v).slice(0,40)};
 const devNote=(c,h)=>Math.abs(c.dev)>25?`<div style="grid-column:1/-1" class="msg-bad small">Check the price: ${esc(f2(c.pn))} kr per unit is ${esc(pct(Math.abs(c.dev),0,false))} ${c.dev<0?'below':'above'} today's ${esc(f2(h.price))} kr.</div>`:'';
 function drawBuy(){const h=B.h,b=$('#buyBody'),sell=B.side==='sell',verb=sell?'Sell':'Buy';
@@ -1242,7 +1242,7 @@ function drawBuy(){const h=B.h,b=$('#buyBody'),sell=B.side==='sell',verb=sell?'S
    <label class="fl" for="bUnits">Units ${sell?'sold':'bought'}</label><div class="row2"><input class="fi" id="bUnits" inputmode="decimal" value="${esc(B.units)}" placeholder="e.g. 3">${sell?'<button class="btn" type="button" id="bAll">All</button>':''}</div>
    <label class="fl" for="bPrice">Price per unit</label><div class="row2"><input class="fi" id="bPrice" inputmode="decimal" value="${esc(B.price)}">${h.cur==='E'?'<div class="seg" role="group" aria-label="Currency" id="bCcy"></div>':'<span class="muted">NOK</span>'}</div>
    ${B.ccy==='EUR'?`<label class="fl" for="bRate">EUR → NOK rate</label><input class="fi" id="bRate" inputmode="decimal" value="${esc(B.rate)}">`:''}
-   <label class="fl" for="bFees">Fees in NOK <span class="muted" style="font-weight:400">(optional, ${sell?'deducted from what you get':'counted in avg cost'})</span></label><input class="fi" id="bFees" inputmode="decimal" value="${esc(B.fees)}" placeholder="0">
+   <label class="fl" for="bFees">Fees in NOK <span class="muted" style="font-weight:400">(optional, ${sell?'deducted from what you get':'not counted in avg cost, like Nordnet'})</span></label><input class="fi" id="bFees" inputmode="decimal" value="${esc(B.fees)}" placeholder="0">
    ${depCol(h)&&!BASKET.length?`<label class="swr" style="margin-top:14px"><input type="checkbox" id="bDep" ${B.dep?'checked':''}><span>${sell?'I took the money out of the account':'New money into the account'}</span></label>
    <div id="bDepBox" ${B.dep?'':'hidden'}><label class="fl" for="bDepAmt" style="margin-top:6px">${sell?'Amount taken out':'Amount paid in'} <span class="muted" style="font-weight:400">(${esc(depCol(h))})</span></label><input class="fi" id="bDepAmt" inputmode="decimal" value="${esc(B.depAmt)}"><p class="small muted" style="margin:6px 0 0">${sell?'Subtracted from':'Added to'} ${esc(depCol(h))} for this quarter in Historical_Private_Stocks. Leave empty to use the ${sell?'amount you get':'total cost'}.</p></div>`:''}
    ${penFund(h)&&!sell?`<label class="swr" style="margin-top:14px"><input type="checkbox" id="bPen" ${B.pen?'checked':''}><span>${penPlan(h)==='telia'?'Telia pension contribution':'Jannicke’s pension contribution'}</span></label>
@@ -1273,7 +1273,7 @@ function drawBuy(){const h=B.h,b=$('#buyBody'),sell=B.side==='sell',verb=sell?'S
    $('#bErr').className='small';$('#bErr').textContent='Checking with your sheet…';
    try{const dep=depCol(h)&&B.dep?{column:depCol(h),amount:depAmount(c)}:null;B.depReq=dep;
    const pen=penFund(h)&&!c.sell&&B.pen?{plan:penPlan(h),amount:penAmount(c)}:null;B.penReq=pen;
-   B.plan=await postFeed({action:B.side,ticker:h.ticker,units:c.u,amountNOK:Math.round(c.amt*100)/100,deposit:dep,pension:pen,dryRun:true});B.c=c;B.step='review';drawBuy()}
+   B.plan=await postFeed({action:B.side,ticker:h.ticker,units:c.u,amountNOK:Math.round(c.amt*100)/100,gavNOK:Math.round(c.gross*100)/100,deposit:dep,pension:pen,dryRun:true});B.c=c;B.step='review';drawBuy()}
    catch(x){$('#bErr').className='small msg-bad';$('#bErr').textContent='Couldn’t prepare it: '+x.message}});}
  else if(B.step==='review'){const s=B.plan.summary,c=B.c;
   const top=sell?`<div><span>Units</span><b>${esc(fu(s.oldShares))} → ${esc(fu(s.newShares))}</b></div><div><span>Avg cost (GAV)</span><b>${esc(f2(s.oldGav))} <span style="font-weight:400;color:var(--ink2)">unchanged</span></b></div>
@@ -1287,7 +1287,7 @@ function drawBuy(){const h=B.h,b=$('#buyBody'),sell=B.side==='sell',verb=sell?'S
    <div style="display:flex;gap:10px;margin-top:14px"><button class="btn pri" type="button" id="bGo">Confirm ${sell?'sale':'buy'}</button><button class="btn" type="button" id="bBack">Back</button></div>`;
   $('#bBack').onclick=()=>{B.step='form';drawBuy()};
   $('#bGo').onclick=async()=>{const g=$('#bGo');g.disabled=true;g.textContent='Saving…';
-   try{B.res=await postFeed({action:B.side,ticker:h.ticker,units:c.u,amountNOK:Math.round(c.amt*100)/100,deposit:B.depReq,pension:B.penReq});B.step='done';drawBuy();fetchFeed(true)}
+   try{B.res=await postFeed({action:B.side,ticker:h.ticker,units:c.u,amountNOK:Math.round(c.amt*100)/100,gavNOK:Math.round(c.gross*100)/100,deposit:B.depReq,pension:B.penReq});B.step='done';drawBuy();fetchFeed(true)}
    catch(x){g.disabled=false;g.textContent='Confirm '+(sell?'sale':'buy');$('#bErr').className='small msg-bad';$('#bErr').textContent='Not saved: '+x.message}};}
  else{const s=B.res.summary;
   b.innerHTML=`<p style="margin:4px 0 0">Saved to your sheet: ${sell?'sold':'bought'} <b>${esc(fu(s.units))} units</b> for ${esc(money(s.amountNOK))}.</p>
@@ -1307,7 +1307,7 @@ const bkTotal=()=>BASKET.reduce((a,t)=>a+(t.side==='sell'?-t.amt:t.amt),0);
 function renderBasket(){const bar=$('#bkBar');if(!bar)return;const show=BASKET.length>0&&MODE==='feed';bar.hidden=!show;document.body.classList.toggle('has-bk',show);if(!show)return;
  const n=BASKET.length;$('#bkTxt').innerHTML=`<b>${n} ${n===1?'trade':'trades'}</b> <span class="muted">· ${esc(money(bkTotal(),'NOK',true))}</span>`}
 function addToBasket(){const h=B.h,c=calc();if(!c.valid)return false;
- BASKET.push({id:Date.now()+Math.random(),ticker:h.ticker,name:h.name,side:B.side,units:c.u,amt:Math.round(c.amt*100)/100,col:depCol(h),
+ BASKET.push({id:Date.now()+Math.random(),ticker:h.ticker,name:h.name,side:B.side,units:c.u,amt:Math.round(c.amt*100)/100,gav:Math.round(c.gross*100)/100,col:depCol(h),
   pen:penFund(h)&&!c.sell&&B.pen?{plan:penPlan(h),amount:penAmount(c)}:null});
  renderBasket();return true}
 let BK=null; // list review state
@@ -1316,7 +1316,7 @@ function openBasket(){if(!BASKET.length)return;const cols=[...new Set(BASKET.map
  B=null;bm.hidden=false;bs.classList.add('on');drawBasket()}
 function bkDefault(col){return Math.round(BASKET.filter(t=>t.col===col&&t.side==='buy').reduce((a,t)=>a+t.amt,0))}
 function bkDeposits(){return Object.entries(BK.dep).filter(([,d])=>d.on).map(([col,d])=>{const v=pnum(d.amt);return {column:col,amount:ok(v)&&v!==0?v:bkDefault(col)}}).filter(d=>d.amount)}
-function bkTrades(){return BASKET.map(t=>({action:t.side,ticker:t.ticker,units:t.units,amountNOK:t.amt,pension:t.pen}))}
+function bkTrades(){return BASKET.map(t=>({action:t.side,ticker:t.ticker,units:t.units,amountNOK:t.amt,gavNOK:t.gav,pension:t.pen}))}
 function drawBasket(){const b=$('#buyBody');$('#buyTitle').textContent=BK.step==='done'?'Trades saved':'Trade list';
  if(BK.step==='list'){
   b.innerHTML=`<ul class="bk-list">${BASKET.map(t=>`<li><div><b>${t.side==='sell'?'Sell':'Buy'} ${esc(fu(t.units))}</b> ${esc(t.name)}<br><span class="small muted">${esc(t.ticker)} · ${esc(money(t.amt))}${t.pen?` · ${t.pen.plan==='telia'?'Telia pension':'Jannicke’s pension'} ${esc(money(t.pen.amount))}`:''}</span></div><button type="button" class="mbtn" data-rm="${t.id}" aria-label="Remove ${esc(t.name)}"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 4l10 10M14 4L4 14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></li>`).join('')}</ul>

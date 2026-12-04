@@ -80,12 +80,50 @@ function doPost(e) {
     if (req.action === 'buy' || req.action === 'sell') return json_(trade_(req));
     if (req.action === 'batch') return json_(batch_(req));
     if (req.action === 'undo') return json_(undo_());
+    if (req.action === 'budget') return json_(budget_(req));
     return json_({ ok: false, error: 'unknown action' });
   } catch (err) {
     return json_({ ok: false, error: String(err && err.message || err) });
   } finally {
     lock.releaseLock();
   }
+}
+
+/* Budget page: write changed amounts into Recurring Expenses.
+   items: [{ g: 'f' (recurring) | 'b' (bills & cards) | 'i' (money in: Cash only), name, value }] */
+function budget_(req) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName('Recurring Expenses');
+  if (!sh) throw new Error('the Recurring Expenses tab is missing');
+  const items = (req.items || []).slice(0, 50); if (!items.length) throw new Error('nothing to save');
+  const n = Math.max(sh.getLastRow(), 2), colA = sh.getRange(1, 1, n, 1).getDisplayValues(), colK = sh.getRange(1, 11, n, 1).getDisplayValues();
+  // where each group is: recurring = before "Total Recurring", bills = between it and "Total"
+  let totRec = -1, tot = -1;
+  for (let r = 1; r < n; r++) { const t = String(colA[r][0]).trim(); if (totRec < 0 && /^total recurring/i.test(t)) totRec = r; else if (totRec >= 0 && /^total$/i.test(t)) { tot = r; break; } }
+  if (totRec < 0 || tot < 0) throw new Error('can\u2019t find "Total Recurring" and "Total" in column A');
+  const changes = [], done = [];
+  items.forEach(function (it) {
+    const name = String(it.name || '').trim(), v = Number(it.value);
+    if (!name || !isFinite(v) || v < 0) throw new Error('bad amount for ' + name);
+    let row = -1, col;
+    if (it.g === 'f' || it.g === 'b') {
+      const from = it.g === 'f' ? 1 : totRec + 1, to = it.g === 'f' ? totRec : tot;
+      for (let r = from; r < to; r++) if (String(colA[r][0]).trim() === name) { row = r; break; }
+      col = 2;
+    } else if (it.g === 'i' && /^cash$/i.test(name)) {
+      for (let r = 1; r < n; r++) { const t = String(colK[r][0]).trim(); if (/^total$/i.test(t)) break; if (t === name) { row = r; break; } }
+      col = 12;
+    } else throw new Error(name + ' can\u2019t be changed from the app');
+    if (row < 0) throw new Error('can\u2019t find "' + name + '" in Recurring Expenses');
+    const cell = sh.getRange(row + 1, col), f = cell.getFormula(), before = f || Number(cell.getValue()) || 0;
+    cell.setValue(Math.round(v * 100) / 100);
+    changes.push({ sheet: sh.getName(), a1: cell.getA1Notation(), before: before, after: Math.round(v * 100) / 100, note: name });
+    done.push({ g: it.g, name: name, value: Math.round(v * 100) / 100, cell: cell.getA1Notation() });
+  });
+  SpreadsheetApp.flush();
+  let log = ss.getSheetByName('App_Log');
+  if (log) log.appendRow([new Date(), 'budget', 'Recurring Expenses', '', '', '', '', JSON.stringify(changes), '', '']);
+  CacheService.getScriptCache().remove('payload');
+  return { ok: true, saved: done };
 }
 
 /* Several trades in one go: each step reads the sheet with the earlier steps' changes on top,

@@ -296,7 +296,8 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 <section id="budget" class="band" hidden><div class="wrap">
  <div class="st" style="--l:var(--c2)"><i></i><div><h2>Budget</h2><p>Money in and out each month, from your Recurring Expenses tab.</p></div></div>
  <div class="kpis" id="budKpis" style="grid-template-columns:repeat(3,auto);justify-content:space-between;max-width:620px;gap:18px 14px;margin-top:4px"></div>
- <div class="grid3" id="budGrid" style="margin-top:clamp(20px,3vw,32px);grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))"></div>
+ <p class="small" id="budMsg" role="status" style="margin:10px 0 0;min-height:1.2em"></p>
+ <div class="grid3" id="budGrid" style="margin-top:clamp(10px,2vw,20px);grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))"></div>
  <div class="card" id="budSal" style="margin-top:clamp(20px,3vw,32px)"></div>
 </div></section>
 
@@ -844,7 +845,7 @@ function renderBudget(){const B=m.bud,g=$('#budGrid');if(!g)return;
  const list=(items,tot,totName)=>{const z=items.filter(r=>!r.v).length;return `<ul class="bud-l">${items.map(r=>`<li class="${r.v||BUDV[r.key]!=null?'':'z'}"><span>${esc(r.name)}${r.sal?' <span class="small muted">· net salary</span>':''}</span>${r.key?`<button type="button" class="bud-v" data-k="${esc(r.key)}" aria-label="Change ${esc(r.name)}"><b>${esc(money(r.v))}</b></button>`:`<b>${esc(money(r.v))}</b>`}</li>`).join('')}<li class="tot"><span>${esc(totName)}</span><b>${esc(money(tot))}</b></li></ul>${z?`<button type="button" class="bud-more" data-z>Show ${z} at 0 kr</button>`:''}`};
  const keep=g.querySelector('.exs')?.scrollLeft||0;
  const ed=Object.keys(BUDV).length;
- g.innerHTML=`${ed?`<div class="card" style="grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;padding-bottom:12px"><span class="small">${ed} ${ed===1?'amount':'amounts'} changed here – not saved to the sheet</span><button type="button" class="btn" id="budVReset">Reset</button></div>`:''}<div class="card"><h3>Money in</h3>${list(inn,tin,'Total in')}</div>
+ g.innerHTML=`${ed?`<div class="card" style="grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;padding-bottom:12px"><span class="small">${ed} ${ed===1?'amount':'amounts'} changed here only – not saved to the sheet</span><button type="button" class="btn" id="budVReset">Reset</button></div>`:''}<div class="card"><h3>Money in</h3>${list(inn,tin,'Total in')}</div>
   <div class="card"><h3>Recurring</h3>${list(FX,fx,'Total recurring')}</div>
   <div class="card"><h3>Bills &amp; credit cards</h3>${list(BL,bl,'Total bills & cards')}</div>
   <div class="card slidecard"><div class="exh"><h3>Where it goes</h3><div class="exnav"><button type="button" data-dir="-1" aria-label="Previous" disabled>${slideArrow(0)}</button><span class="dots" aria-hidden="true"><i class="on"></i><i></i></span><button type="button" data-dir="1" aria-label="Next">${slideArrow(1)}</button></div></div>
@@ -855,9 +856,16 @@ function renderBudget(){const B=m.bud,g=$('#budGrid');if(!g)return;
  if($('#budVReset'))$('#budVReset').onclick=()=>{BUDV={};renderBudget()};
  g.querySelectorAll('.bud-v').forEach(b=>b.onclick=()=>budEdit(b));
  renderSalary(S)}
+// write a changed amount into Recurring Expenses (web app / phone app); in the Claude preview it stays a what-if
+async function budSave(k,v){const msg=$('#budMsg');if(MODE!=='feed'){return}
+ const g=k.slice(0,1),name=k.slice(2);msg.className='small muted';msg.textContent='Saving '+name+'…';
+ try{await postFeed({action:'budget',items:[{g,name,value:v}]});
+  const B=m.bud,list=g==='f'?B.fixed:g==='b'?B.bills:B.inn,r=list.find(x=>x.name===name);if(r)r.v=v;if(BUDV[k]===v)delete BUDV[k];
+  msg.className='small msg-ok';msg.textContent=`Saved: ${name} is now ${money(v)} in your sheet.`;renderBudget();setTimeout(()=>fetchFeed(true),400)}
+ catch(e){msg.className='small msg-bad';msg.textContent=`Couldn’t save ${name} to the sheet (${e.message}). It’s only changed here for now.`;renderBudget()}}
 function budEdit(b){const k=b.dataset.k,cur=pnum(b.textContent),inp=document.createElement('input');inp.type='text';inp.inputMode='decimal';inp.className='bud-in';inp.value=ok(cur)?String(cur):'';inp.setAttribute('aria-label',b.getAttribute('aria-label'));
  b.replaceWith(inp);inp.focus();inp.select();let done=false;
- const fin=keep=>{if(done)return;done=true;if(keep){const v=pnum(inp.value);if(ok(v)&&v>=0)BUDV[k]=v}renderBudget()};
+ const fin=keep=>{if(done)return;done=true;let v=NaN;if(keep){v=pnum(inp.value);if(ok(v)&&v>=0&&v!==cur)BUDV[k]=v;else v=NaN}renderBudget();if(ok(v))budSave(k,v)};
  inp.addEventListener('keydown',e=>{if(e.key==='Enter')fin(true);if(e.key==='Escape')fin(false)});inp.addEventListener('blur',()=>fin(true))}
 function renderSalary(S){const el=$('#budSal');S=S||salCalc();const changed=Object.keys(BUD).length>0;
  const vis=S.rows.filter(r=>['post','extra','bonus','ftr','fgr'].includes(r.k));

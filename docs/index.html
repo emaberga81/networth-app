@@ -23,7 +23,7 @@
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
 h1,h2,h3{font-weight:800;line-height:1.05;margin:0;text-wrap:balance}
-h1{font-size:clamp(30px,4.4vw,48px)}h2{font-size:clamp(24px,3vw,34px)}h3{font-size:18px;font-weight:600}
+h1{font-size:clamp(30px,4.4vw,48px)}h1.pt{margin:0 0 4px;padding-right:52px}h2{font-size:clamp(24px,3vw,34px)}h3{font-size:18px;font-weight:600}
 .band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
 .fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
@@ -270,7 +270,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 </section>
 
 <section id="holdings" class="band"><div class="wrap">
- <div class="st" style="--l:var(--c2);align-items:flex-start"><i style="margin-top:8px"></i><div><h2 id="holdTitle" style="white-space:nowrap">Holdings</h2><p id="holdGain" style="font-weight:600;font-size:17px;margin-top:8px"></p><p id="holdSub" class="small"></p></div></div>
+ <h1 class="pt">Holdings</h1><div class="big" id="holdTitle">–</div><div class="chg" id="holdGain"></div><p id="holdSub" class="small muted" style="margin:6px 0 0"></p>
  <div class="tools"><div class="seg" role="group" aria-label="Filter holdings" id="grpSeg"></div><input type="search" id="q" placeholder="Search fund or ticker" aria-label="Search holdings"><span class="small muted" id="buyHint" hidden>Tap a fund to buy or sell</span></div>
  <div class="scroll hscroll" id="holdScroll"><table id="holdTbl"><thead><tr>
   <th data-k="name">Fund</th><th data-k="value" aria-sort="descending">Value</th><th data-k="price">Price</th><th data-k="shares">Units</th><th data-k="gav">Avg cost</th><th data-k="gainKr">Gain</th><th data-k="gainPct">Gain %</th><th data-k="todayPct">Today</th><th data-k="alloc">Weight</th><th data-k="ter">TER</th><th data-k="trend">This year</th>
@@ -279,7 +279,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 </div></section>
 
 <section id="allocation" class="band"><div class="wrap">
- <div class="st" style="--l:var(--c3)"><i></i><div><h2 id="allocTitle">Allocation</h2><p>Private investments</p></div></div>
+ <h1 class="pt">Allocation</h1><p class="muted" style="margin:6px 0 clamp(18px,3vw,28px)">Private investments</p>
  <div class="card" id="planCard" style="margin-bottom:clamp(20px,3vw,40px);position:relative">
   <button type="button" class="mbtn" id="planX" aria-label="Close the suggestion" hidden style="position:absolute;top:10px;right:10px"><svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 4l10 10M14 4L4 14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
   <h3 style="padding-right:44px">Where should new money go?</h3>
@@ -295,22 +295,24 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 </div></section>
 
 <section id="history" class="band"><div class="wrap">
- <select class="fi" id="histSeg" aria-label="Account" style="width:auto;max-width:calc(100% - 60px);min-height:44px;font-size:15px;padding:0 36px 0 14px;margin-bottom:12px"></select>
+ <h1 class="pt">History</h1>
+ <select class="fi" id="histSeg" aria-label="Account" style="margin-top:14px;width:auto;max-width:calc(100% - 60px);min-height:44px;font-size:15px;padding:0 36px 0 14px;margin-bottom:12px"></select>
  <div class="legend" id="histLegend"></div>
  <div class="fig" id="histFig"><svg role="img" aria-label="Invested vs value over time"></svg><div class="tip"></div></div>
  <div class="kpis" id="histKpis" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))"></div>
 </div></section>
 
 <section id="budget" class="band" hidden><div class="wrap">
- <div class="st" style="--l:var(--c2)"><i></i><div><h2>Budget</h2><p>Money in and out each month, from your Recurring Expenses tab.</p></div></div>
- <div class="kpis" id="budKpis" style="grid-template-columns:repeat(3,auto);justify-content:space-between;max-width:620px;gap:18px 14px;margin-top:4px"></div>
+ <h1 class="pt">Budget</h1>
+ <div class="kpis" id="budKpis" style="grid-template-columns:repeat(3,auto);justify-content:space-between;max-width:620px;gap:18px 14px;margin-top:18px"></div>
  <p class="small" id="budMsg" role="status" style="margin:10px 0 0;min-height:1.2em"></p>
  <div class="grid3" id="budGrid" style="margin-top:clamp(10px,2vw,20px);grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))"></div>
  <div class="card" id="budSal" style="margin-top:clamp(20px,3vw,32px)"></div>
 </div></section>
 
 <section id="fire" class="band"><div class="wrap">
- <div class="metro" id="metro" style="margin-top:var(--eyegap)"><svg role="img" aria-label="Progress towards financial independence" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible"></svg></div>
+ <h1 class="pt">FIRE</h1>
+ <div class="metro" id="metro" style="margin-top:clamp(14px,2.5vw,24px)"><svg role="img" aria-label="Progress towards financial independence" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible"></svg></div>
  <h2 id="fireTitle" style="margin-top:clamp(18px,3vw,28px)">FIRE</h2><p id="fireSub" class="muted" style="margin:6px 0 0;max-width:70ch"></p>
  <div class="fstats" id="fstats"></div>
  <h3 style="margin-top:clamp(28px,4vw,40px)">How the estimate moved this year</h3>
@@ -319,8 +321,8 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 </div></section>
 
 <section id="calculator" class="band" hidden><div class="wrap">
- <div class="st" style="--l:var(--c4)"><i></i><div><h2>Calculator</h2><p>Try moving money between your ETFs and see how your exposure changes. Nothing is saved to your sheet.</p></div></div>
- <div class="card" id="calcCard">
+ <h1 class="pt">Calculator</h1>
+ <div class="card" id="calcCard" style="margin-top:clamp(14px,2.5vw,24px)">
   <div class="calc-top"><div><span class="small muted">Net change</span><b id="calcNet">0 kr</b></div><button type="button" class="btn" id="calcReset" disabled>Reset</button></div>
   <div class="calc-strip" id="calcStrip" aria-live="polite"></div>
   <ul class="calc-list" id="calcList"></ul>

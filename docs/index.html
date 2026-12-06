@@ -147,7 +147,8 @@ body.locked{overflow:hidden}body.locked>nav,body.locked>header,body.locked>main>
 .modal .mh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}.modal h3{font-size:20px;font-weight:800}
 #buyScrim{z-index:11}
 @media(max-width:600px){.modal{left:0;right:0;top:auto;bottom:0;transform:none;width:100%;max-height:92vh;border-radius:18px 18px 0 0;padding-bottom:max(22px,env(safe-area-inset-bottom))}}
-.bprev{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px;padding:14px;border-radius:12px;background:var(--panel)}.bprev b{display:block;font-size:17px;white-space:nowrap}.bprev span{font-size:12px;color:var(--ink2)}
+.bprev{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px;padding:14px;border-radius:12px;background:var(--panel)}.bprev b{display:block;font-size:17px;white-space:normal;overflow-wrap:anywhere}.bprev>div{min-width:0}
+@media (max-width:560px){.bprev[style*="repeat(2"]{grid-template-columns:1fr!important}.bprev{grid-template-columns:repeat(2,minmax(0,1fr))}}.bprev span{font-size:12px;color:var(--ink2)}
 .chg-list{list-style:none;margin:10px 0 0;padding:0;font-size:14px}.chg-list li{padding:8px 0;border-bottom:1px solid var(--rule)}.chg-list code{font-size:13px;overflow-wrap:anywhere}
 .row2{display:flex;gap:10px;align-items:center}.row2 .fi{flex:1}
 #holdTbl td.gcell{box-shadow:inset 4px 0 0 var(--gc);padding-left:14px}.glegend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 4px;font-size:13px;color:var(--ink2)}.glegend span{display:inline-flex;align-items:center;gap:7px}.glegend i{width:4px;height:16px;border-radius:2px;background:var(--gc)}

@@ -359,11 +359,12 @@ function teliaStep_(pd, units, amount) {
   if (!sh) throw new Error('no Historical_Innskuddspensjon tab');
   const cV = headCol_(sh, 'Telia Value'), cY = headCol_(sh, 'Telia Y Invested'), row = yearRow_(sh), info = {};
   const vCell = sh.getRange(row, cV), vf = pd.formula(vCell);
-  const reEnd = /\*\s*(\d+(?:\.\d+)?)\s*$/, reStart = /^=\s*(\d+(?:\.\d+)?)\s*\*/, mE = vf && vf.match(reEnd), mS = vf && vf.match(reStart);
+  // the units are the number at the very end (=…*2220.0652 or =IF(…,…*2220.0652)) or at the start (=2220.0652*…)
+  const reEnd = /\*\s*(\d+(?:\.\d+)?)(\s*\))?\s*$/, reStart = /^=\s*(\d+(?:\.\d+)?)\s*\*/, mE = vf && vf.match(reEnd), mS = vf && vf.match(reStart);
   if (!vf || (!mE && !mS)) throw new Error('Telia Value (' + vCell.getA1Notation() + ') isn’t a formula like =Current_Year!P61*2220.0652 – fill in this year’s row first');
   const fBefore = Number((mE || mS)[1]), fAfter = Math.round((fBefore + units) * 1e6) / 1e6;
   if (fAfter < 0) throw new Error('that would leave fewer than 0 Telia units');
-  pd.set(vCell, vf, mE ? vf.replace(reEnd, '*' + num_(fAfter)) : vf.replace(reStart, '=' + num_(fAfter) + '*'), 'Telia units in Telia Value');
+  pd.set(vCell, vf, mE ? vf.replace(reEnd, '*' + num_(fAfter) + (mE[2] || '')) : vf.replace(reStart, '=' + num_(fAfter) + '*'), 'Telia units in Telia Value');
   info.factorBefore = fBefore; info.factorAfter = fAfter;
   if (amount) { const y = addYear_(pd, sh.getRange(row, cY), amount, true, 'Telia Y Invested (paid in this year)'); info.yBefore = y.before; info.yAfter = y.after; }
   return info;
@@ -512,7 +513,9 @@ function yeRun_(test) {
 
     // 0. this year's rows in the history tabs point at Current_Year: save them as plain values first
     let frozen = [], freezeWarn = '';
-    try { frozen = yeFreeze_(ss, y, tz); } catch (e) { freezeWarn = 'Could not save the history rows as values: ' + (e && e.message || e) + '\n'; }
+    let carry = '';
+    try { carry = yeCarryTelia_(ss, y, tz); } catch (e) { freezeWarn += 'Could not carry the Telia units to ' + (y + 1) + ': ' + (e && e.message || e) + '\n'; }
+    try { frozen = yeFreeze_(ss, y, tz); } catch (e) { freezeWarn += 'Could not save the history rows as values: ' + (e && e.message || e) + '\n'; }
 
     // 1. Previous_Year -> "<last year>" tab: same formatting, values only
     const tabName = yeTabName_(ss, y - 1, y);
@@ -538,7 +541,7 @@ function yeRun_(test) {
 
     if (!test) { props.setProperty(doneKey, new Date().toISOString()); setupYearEnd(); }
     yeMail_('Year-end copy done', 'Previous_Year (' + (y - 1) + ') was saved as the tab "' + tabName + '", and Current_Year (' + y + ') was copied into Previous_Year, values only.\n'
-      + (frozen.length ? 'Saved as plain values (' + y + ' rows of the history tabs): ' + frozen.join(', ') + '\n' : '') + freezeWarn + '\n'
+      + (frozen.length ? 'Saved as plain values (' + y + ' rows of the history tabs): ' + frozen.join(', ') + '\n' : '') + (carry ? carry + '\n' : '') + freezeWarn + '\n'
       + (test ? 'This was a test run on a copy.' : 'Next run is scheduled for 31.12.' + (y + 1) + ' at 20:00.'));
   } catch (err) {
     yeMail_('Year-end copy FAILED', 'Nothing more was changed after the problem: ' + (err && err.message || err) + '\n\nOpen the sheet and check Previous_Year and the year tabs.');
@@ -546,6 +549,23 @@ function yeRun_(test) {
   } finally {
     lock.releaseLock();
   }
+}
+
+// Telia Value holds the Telia units as the number at the end of its formula, and they change when you buy.
+// Before this year's row is saved as values, next year's row gets the same units.
+function yeCarryTelia_(ss, y, tz) {
+  const sh = ss.getSheetByName('Historical_Innskuddspensjon'); if (!sh) return '';
+  const col = headCol_(sh, 'Telia Value'), n = sh.getLastRow(), dates = sh.getRange(2, 1, n - 1, 1).getValues();
+  const yearOf = function (d) { if (d instanceof Date) return Number(Utilities.formatDate(d, tz, 'yyyy')); const m = String(d).match(/(\d{4})\s*$/); return m ? Number(m[1]) : 0; };
+  let rNow = -1, rNext = -1;
+  dates.forEach(function (r, i) { const yr = yearOf(r[0]); if (yr === y) rNow = i + 2; if (yr === y + 1) rNext = i + 2; });
+  if (rNow < 0 || rNext < 0) return '';
+  const re = /\*\s*(\d+(?:\.\d+)?)(\s*\))?\s*$/, fNow = sh.getRange(rNow, col).getFormula(), cNext = sh.getRange(rNext, col), fNext = cNext.getFormula();
+  const a = fNow && fNow.match(re), b = fNext && fNext.match(re);
+  if (!a || !b) return '';
+  if (a[1] === b[1]) return 'Telia units for ' + (y + 1) + ' already ' + a[1] + '.';
+  cNext.setFormula(fNext.replace(re, '*' + a[1] + (b[2] || '')));
+  return 'Telia units carried to ' + (y + 1) + ': ' + b[1] + ' -> ' + a[1] + ' (' + sh.getName() + '!' + cNext.getA1Notation() + ').';
 }
 
 // The year's rows in the history tabs read Current_Year, which starts over on 1 January.

@@ -385,10 +385,13 @@ function jannickeStep_(pd, amount) {
 function addYear_(pd, cell, amount, asFormula, note) {
   const f = pd.formula(cell);
   let before;
-  if (f) { const m = f.match(/^=\s*(-?\d+(?:\.\d+)?)\s*$/); if (!m) throw new Error(note + ' (' + cell.getA1Notation() + ') is a formula I can’t safely change'); before = Number(m[1]); }
+  // =71032, or a future-year row like =IF(YEAR(TODAY())<2027,"",0) – only the number changes
+  const reG = /^(=\s*IF\(\s*YEAR\(TODAY\(\)\)\s*<\s*\d{4}\s*,\s*""\s*,\s*)(-?\d+(?:\.\d+)?)(\s*\)\s*)$/i;
+  let g = null;
+  if (f) { const m = f.match(/^=\s*(-?\d+(?:\.\d+)?)\s*$/); g = m ? null : f.match(reG); if (!m && !g) throw new Error(note + ' (' + cell.getA1Notation() + ') is a formula I can’t safely change'); before = Number(m ? m[1] : g[2]); }
   else { const v = pd.value(cell); before = v === '' ? 0 : Number(v); if (!isFinite(before)) throw new Error(note + ' is not a number'); }
   const t = Math.round((before + amount) * 100) / 100;
-  pd.set(cell, f || pd.value(cell), (f || asFormula) ? '=' + num_(t) : t, note);
+  pd.set(cell, f || pd.value(cell), g ? g[1] + num_(t) + g[3] : (f || asFormula) ? '=' + num_(t) : t, note);
   return { before: before, after: t };
 }
 

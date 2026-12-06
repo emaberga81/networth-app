@@ -563,6 +563,7 @@ function yeMail_(subject, body) {
  *      row of the shares section (December's share count, even if C is empty there):
  *      formulas (NW, FU Number, …), text ("-", "NA") and empty cells are left alone.
  *      Stops if the two tabs' column A don't match row by row.
+ *   1b. Row 1 year labels: C1 = last year, P1 = this year.
  *   2. Shares section: December's share count is copied into every month,
  *      e.g. IFERROR((5.47), D79) … IFERROR((6), O79) -> IFERROR((6), D79) … IFERROR((6), O79).
  *      The section is found from the Homeassistant tab's links (Current_Year!P78 …) and runs
@@ -616,6 +617,10 @@ function nyRun_(test) {
     }
     // write back only the copied cells (keeps formulas elsewhere in C untouched)
     copied.forEach(function (r) { cur.getRange(r, 3).setValue(out[r - 1][0]); });
+    // year labels in row 1: C1 = last year (start column), P1 = this year – the app uses them to date the months
+    const yl = [];
+    if (/^\d{4}$/.test(String(cur.getRange('C1').getDisplayValue()).trim())) { cur.getRange('C1').setValue(String(y - 1)); yl.push('C1'); }
+    if (/^\d{4}$/.test(String(cur.getRange('P1').getDisplayValue()).trim())) { cur.getRange('P1').setValue(String(y)); yl.push('P1'); }
 
     // 2. December's share count into every month of the shares section
     const nRows = blk.to - blk.from + 1, mRange = cur.getRange(blk.from, 4, nRows, 12), f = mRange.getFormulas();
@@ -636,6 +641,7 @@ function nyRun_(test) {
     CacheService.getScriptCache().remove('payload');
     if (!test) props.setProperty(doneKey, new Date().toISOString());
     yeMail_('New-year step done', 'Previous_Year column P was copied into Current_Year column C for ' + copied.length + ' rows.\n'
+      + (yl.length ? 'Year labels set: C1 = ' + (y - 1) + ', P1 = ' + y + '.\n' : 'Year labels C1/P1 not found – check row 1 of Current_Year.\n')
       + 'December\u2019s share counts were copied into every month for ' + rowsDone + ' funds (shares section rows ' + blk.from + '\u2013' + blk.to + ').\n'
       + (skipped.length ? 'Left alone (not the usual share formula): ' + skipped.join(', ') + '\n' : '')
       + 'A hidden backup of Current_Year as it was is in the tab "' + bak.getName() + '" – delete it when you\u2019re happy.'

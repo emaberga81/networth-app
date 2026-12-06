@@ -513,10 +513,12 @@ function M(){
   const invAt=(x,mi)=>{const P=x.pts.filter(p=>ok(p.inv));if(!P.length||mi<P[0].mi)return 0;if(mi>=P[P.length-1].mi)return P[P.length-1].inv;
    for(let i=0;i<P.length-1;i++)if(mi>=P[i].mi&&mi<P[i+1].mi)return P[i].inv+(P[i+1].inv-P[i].inv)*(mi-P[i].mi)/(P[i+1].mi-P[i].mi);return 0};
   const hist=[];
-  for(const k of [...new Set(S.flatMap(x=>x.pts.map(p=>p.key)))].filter(k=>!lastK||k<lastK).sort((a,b)=>a-b)){
+  // history tabs up to Dec 2025 (as before), never later: from 2026 on the year tabs keep their monthly detail, also in 2027 and after
+  const firstMon=Math.max(202512,(m.portInc.find(p=>ok(p.T))||{}).key||0);
+  for(const k of [...new Set(S.flatMap(x=>x.pts.map(p=>p.key)))].filter(k=>(!lastK||k<lastK)&&k<=firstMon).sort((a,b)=>a-b)){
    let T=0,paid=0,P=0,full=true;for(const x of S){const v=at(x,k);if(!v){full=false;break}T+=v.val;paid+=ok(v.inv)?v.inv:0;if(x.priv)P+=v.val}
    if(full)hist.push({key:k,y:Math.floor(k/100),mo:k%100,T,paid,P,S:NaN,B:NaN,q:true})}
-  // the history tabs win at every year end they share; the year tabs fill the months after the last one
+  // the year tabs fill every month after the last history point
   const lastH=hist.length?hist[hist.length-1].key:0;
   const mon=m.portInc.filter(p=>ok(p.T)&&p.key>lastH).map(p=>({...p,paid:S.length?S.reduce((a,x)=>a+invAt(x,p.y*12+p.mo-1),0):NaN}));
   m.incAll=[...hist,...mon];m.incHist=hist.length;m.incTabs=S.map(x=>x.name);m.incMonFrom=mon.length?mon[0]:null}

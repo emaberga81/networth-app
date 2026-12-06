@@ -442,6 +442,7 @@ function log_(ss, action, s, changes) {
  *  Year-end: 31 December at 20:00 (before Current_Year resets on 1 Jan) *
  *  and the new-year step on 1 January at 00:01 (further down)         *
  * ------------------------------------------------------------------ *
+ *   0. this year's rows in the history tabs (they read Current_Year) are saved as plain values
  *   1. Previous_Year (last year's data) -> new tab named after that year, values only
  *   2. Previous_Year is emptied
  *   3. Current_Year -> Previous_Year, values (and number formats) only
@@ -509,6 +510,10 @@ function yeRun_(test) {
     const prev = ss.getSheetByName('Previous_Year'), cur = ss.getSheetByName('Current_Year');
     if (!prev || !cur) throw new Error('Previous_Year or Current_Year tab is missing');
 
+    // 0. this year's rows in the history tabs point at Current_Year: save them as plain values first
+    let frozen = [], freezeWarn = '';
+    try { frozen = yeFreeze_(ss, y, tz); } catch (e) { freezeWarn = 'Could not save the history rows as values: ' + (e && e.message || e) + '\n'; }
+
     // 1. Previous_Year -> "<last year>" tab: same formatting, values only
     const tabName = yeTabName_(ss, y - 1, y);
     const copy = prev.copyTo(ss).setName(tabName);
@@ -532,7 +537,8 @@ function yeRun_(test) {
     CacheService.getScriptCache().remove('payload');
 
     if (!test) { props.setProperty(doneKey, new Date().toISOString()); setupYearEnd(); }
-    yeMail_('Year-end copy done', 'Previous_Year (' + (y - 1) + ') was saved as the tab "' + tabName + '", and Current_Year (' + y + ') was copied into Previous_Year, values only.\n\n'
+    yeMail_('Year-end copy done', 'Previous_Year (' + (y - 1) + ') was saved as the tab "' + tabName + '", and Current_Year (' + y + ') was copied into Previous_Year, values only.\n'
+      + (frozen.length ? 'Saved as plain values (' + y + ' rows of the history tabs): ' + frozen.join(', ') + '\n' : '') + freezeWarn + '\n'
       + (test ? 'This was a test run on a copy.' : 'Next run is scheduled for 31.12.' + (y + 1) + ' at 20:00.'));
   } catch (err) {
     yeMail_('Year-end copy FAILED', 'Nothing more was changed after the problem: ' + (err && err.message || err) + '\n\nOpen the sheet and check Previous_Year and the year tabs.');
@@ -540,6 +546,40 @@ function yeRun_(test) {
   } finally {
     lock.releaseLock();
   }
+}
+
+// The year's rows in the history tabs read Current_Year, which starts over on 1 January.
+// Right before the copy, their formula cells are replaced by their values (what used to be done by hand):
+//   Historical_Private_Stocks: Nordea and Nordnet in every row dated this year
+//   Historical_Innskuddspensjon: Telia Value and Old Value in this year's row
+//   Historical_Innskuddspensjon_Jannicke: Value in this year's row
+function yeFreeze_(ss, y, tz) {
+  const done = [], plan = [
+    { tab: 'Historical_Private_Stocks', cols: ['Nordea', 'Nordnet'] },
+    { tab: 'Historical_Innskuddspensjon', cols: ['Telia Value', 'Old Value'] },
+    { tab: 'Historical_Innskuddspensjon_Jannicke', cols: ['Value'] }
+  ];
+  plan.forEach(function (p) {
+    const sh = ss.getSheetByName(p.tab); if (!sh) return;
+    const n = sh.getLastRow(); if (n < 2) return;
+    const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].map(function (h) { return String(h).trim().toLowerCase(); });
+    const cols = p.cols.map(function (h) { return head.indexOf(h.toLowerCase()) + 1; }).filter(function (c) { return c > 0; });
+    const dates = sh.getRange(2, 1, n - 1, 1).getValues();
+    for (let i = 0; i < dates.length; i++) {
+      const d = dates[i][0];
+      const yr = d instanceof Date ? Number(Utilities.formatDate(d, tz, 'yyyy')) : (function () { const m = String(d).match(/(\d{4})\s*$/); return m ? Number(m[1]) : 0; })();
+      if (yr !== y) continue;
+      cols.forEach(function (col) {
+        const cell = sh.getRange(i + 2, col);
+        if (!cell.getFormula()) return;
+        const v = cell.getValue();
+        if (v === '' || (typeof v === 'string' && /^#/.test(v))) return;   // empty (quarter not started) or an error: leave it
+        cell.setValue(v); done.push(p.tab + '!' + cell.getA1Notation());
+      });
+    }
+  });
+  SpreadsheetApp.flush();
+  return done;
 }
 
 // "2025", or "2025 (Previous_Year 31.12.2026)" if a "2025" tab already exists – never overwrites

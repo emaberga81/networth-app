@@ -47,6 +47,7 @@ main{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 .bkbar{bottom:calc(62px + env(safe-area-inset-bottom))!important;padding-bottom:10px!important}
 .mbtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--rule);background:var(--bg);display:grid;place-items:center;cursor:pointer;flex:none}
 .mbtn:hover{background:var(--panel)}
+#refresh.spin svg{animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}#refresh:disabled{cursor:default;opacity:1}
 .ptitle{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ptitle i,.drawer a i{flex:none;width:16px;height:16px;border-radius:50%;border:4px solid var(--l);background:var(--bg)}
 .scrim{position:fixed;inset:0;background:rgba(10,12,16,.45);z-index:9;opacity:0;pointer-events:none;transition:opacity .2s}
@@ -231,7 +232,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
  <span class="sp"></span>
  <div class="status" id="status"><b></b><span id="statusTxt">Snapshot</span></div>
  <span id="eyeSlot"></span>
- <button class="btn" id="refresh" type="button">Refresh</button>
+ <button class="mbtn" id="refresh" type="button" aria-label="Refresh" title="Refresh"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
 </div>
 <nav class="tnav" aria-label="Portfolio"><div class="wrap"><a href="#overview">Overview</a><a href="#investments">Investments</a><a href="#holdings">Holdings</a><a href="#allocation">Allocation</a></div></nav>
 </header>
@@ -1107,10 +1108,10 @@ const valuesOf=p=>{if(!p)return null;if(typeof p==='string'){try{return valuesOf
  if(p.text)return valuesOf(p.text);return null};
 const take=(k,ev)=>{const v=valuesOf(ev?.result?.payload??ev?.result);if(!v)return;raw[k]=v;live.add(k);stamp=ev?.cache?.storedAt||ev?.result?.cache?.storedAt||Date.now();later()};
 let discover=async()=>{};
-async function refresh(){if(MODE==='feed')return fetchFeed(true);if(!mcp)return;const b=$('#refresh');b.disabled=true;b.textContent='Refreshing…';
+async function refresh(){if(MODE==='feed')return fetchFeed(true);if(!mcp)return;const b=$('#refresh');b.disabled=true;b.classList.add('spin');b.setAttribute('aria-label','Refreshing');
  await discover();
  await Promise.all([...want].map(([k,range])=>mcp.callTool(SERVER,'get_values',{spreadsheetId:SID,range}).then(r=>{const v=valuesOf(r?.payload??r);if(v){raw[k]=v;live.add(k)}}).catch(e=>console.warn(k,e))));
- stamp=Date.now();b.disabled=false;b.textContent='Refresh';render()}
+ stamp=Date.now();b.disabled=false;b.classList.remove('spin');b.setAttribute('aria-label','Refresh');render()}
 $('#refresh').addEventListener('click',refresh);
 /* ---------- data via the private Apps Script feed (GitHub Pages / Android app) ---------- */
 let cfgGet=()=>{try{const c=JSON.parse(localStorage.getItem('nw-feed')||'null');return c&&c.url&&c.key?c:null}catch(e){return null}};
@@ -1121,10 +1122,10 @@ async function callFeed(c,fresh){const u=c.url+(c.url.includes('?')?'&':'?')+'ke
  let j;try{j=await r.json()}catch(e){throw new Error('not a valid response – is the URL the /exec one?')}
  if(!j.ok)throw new Error(j.error==='unauthorized'?'wrong key':(j.error||'error'));return j}
 let feedBusy=false;
-async function fetchFeed(fresh){const c=cfgGet();if(!c||feedBusy)return;feedBusy=true;const b=$('#refresh');b.disabled=true;b.textContent='Refreshing…';
+async function fetchFeed(fresh){const c=cfgGet();if(!c||feedBusy)return;feedBusy=true;const b=$('#refresh');b.disabled=true;b.classList.add('spin');b.setAttribute('aria-label','Refreshing');
  try{const j=await callFeed(c,fresh);if(!cfgGet())return;putData(j.data);feedAt=j.updated||Date.now();feedErr='';cacheSet(j);quiet();render()}
  catch(e){feedErr=e.message||'network error';renderStatus()}
- finally{feedBusy=false;b.disabled=false;b.textContent='Refresh'}}
+ finally{feedBusy=false;b.disabled=false;b.classList.remove('spin');b.setAttribute('aria-label','Refresh')}}
 function startFeed(){MODE='feed';$('#refresh').hidden=false;
  try{const j=cacheGet();if(j&&j.data){putData(j.data);feedAt=j.updated;render()}}catch(e){}
  renderStatus();fetchFeed();

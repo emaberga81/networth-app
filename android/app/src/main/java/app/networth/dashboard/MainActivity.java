@@ -6,6 +6,8 @@ import android.net.ConnectivityManager;
 import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Bundle;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -19,6 +21,8 @@ import android.webkit.WebViewClient;
 public class MainActivity extends Activity {
 
     private WebView web;
+    private ValueCallback<Uri[]> fileCb;
+    private static final int PICK_FILE = 41;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -30,7 +34,7 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false);
-        s.setAllowContentAccess(false);
+        s.setAllowContentAccess(true); // the picked Nordnet file comes as a content:// link
         // Offline: use the cached page; online: normal HTTP caching (GitHub Pages ~10 min).
         s.setCacheMode(isOnline() ? WebSettings.LOAD_DEFAULT : WebSettings.LOAD_CACHE_ELSE_NETWORK);
 
@@ -47,6 +51,21 @@ public class MainActivity extends Activity {
             @Override
             public void onReceivedError(WebView view, WebResourceRequest req, WebResourceError err) {
                 if (req.isForMainFrame()) showOffline();
+            }
+        });
+
+        // file picker for <input type=file> (Import from Nordnet)
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> cb, FileChooserParams params) {
+                if (fileCb != null) fileCb.onReceiveValue(null);
+                fileCb = cb;
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("*/*");
+                try { startActivityForResult(Intent.createChooser(i, "Choose the Nordnet file"), PICK_FILE); }
+                catch (Exception e) { fileCb = null; return false; }
+                return true;
             }
         });
 
@@ -77,6 +96,16 @@ public class MainActivity extends Activity {
                 + "<button onclick=\"location.href='" + BuildConfig.APP_URL + "'\">Try again</button></body></html>";
         web.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);
         web.loadDataWithBaseURL(null, html, "text/html", "utf-8", null);
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        if (req == PICK_FILE) {
+            if (fileCb != null) fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data));
+            fileCb = null;
+            return;
+        }
+        super.onActivityResult(req, res, data);
     }
 
     // tell the page when the app goes to the background, so it can lock itself

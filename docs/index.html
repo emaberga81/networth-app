@@ -277,7 +277,6 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
   <div class="seg" role="group" aria-label="Which investments" id="pViewSeg" style="margin:14px 0 6px"></div>
   <div class="big" id="pValue">–</div>
   <div class="chg" id="pChg"></div>
-  <p class="small" id="pXirr" style="margin:8px 0 0" hidden></p>
  </div>
  <div class="hs">
   <div class="kpis" id="pKpis" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px;margin-top:28px"></div>
@@ -1600,9 +1599,8 @@ function nnList(S){const q=(NNP.q||'').toLowerCase();
   ${all.length>list.length?`<button class="btn" type="button" id="nnMore" style="margin-top:12px">Show more</button>`:''}`;
  if($('#nnMore'))$('#nnMore').onclick=()=>{NNP.n+=100;nnList(S)}}
 // warnings on Overview, XIRR on Investments
-function renderNnBits(){const tx=nnTx(),w=$('#nnWarn'),x=$('#pXirr');
- if(w){const list=MODE==='feed'||tx.length?nnChecks(tx):[];w.hidden=!list.length;w.innerHTML=list.length?`<div class="nnw" role="status"><b>Nordnet</b><ul>${list.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`:''}
- if(x){const S=tx.length?nnStats(tx):null;x.hidden=!S||!ok(S.total.xirr);if(S&&ok(S.total.xirr))x.innerHTML=`Real return at Nordnet: <b class="${cls(S.total.xirr)}">${esc(pctY(S.total.xirr))} a year</b> <span class="muted">(XIRR, since ${esc(S.total.since.slice(0,4))})</span>`}}
+function renderNnBits(){const tx=nnTx(),w=$('#nnWarn');
+ if(w){const list=MODE==='feed'||tx.length?nnChecks(tx):[];w.hidden=!list.length;w.innerHTML=list.length?`<div class="nnw" role="status"><b>Nordnet</b><ul>${list.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`:''}}
 // fund history (in the buy/sell sheet)
 function fundHist(h){const tx=nnTx();if(!tx.length)return null;const S=nnStats(tx);
  return S.tx.filter(t=>(t.ty==='KJØPT'||t.ty==='SALG'||t.ty==='REINVESTERT UTBYTTE')&&t.isin&&(NN_ISIN[S.root(t.isin)]===h.ticker||nnTick(S.root(t.isin),t.name)===h.ticker))}

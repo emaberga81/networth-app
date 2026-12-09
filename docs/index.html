@@ -150,6 +150,8 @@ body.locked{overflow:hidden}body.locked>nav,body.locked>header,body.locked>main>
 .bprev{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px;padding:14px;border-radius:12px;background:var(--panel)}.bprev b{display:block;font-size:17px;white-space:normal;overflow-wrap:anywhere}.bprev>div{min-width:0}
 @media (max-width:560px){.bprev[style*="repeat(2"]{grid-template-columns:1fr!important}.bprev{grid-template-columns:repeat(2,minmax(0,1fr))}}.bprev span{font-size:12px;color:var(--ink2)}
 .nnl{list-style:none;margin:8px 0 0;padding:0;font-size:14px}.nnl li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--rule)}.nnl li>div{flex:1;min-width:0}.nnl input{width:20px;height:20px;margin-top:2px;flex:none}.nnl .r{text-align:right;white-space:nowrap}.nnl .off{color:var(--ink2)}
+.nnw{padding:14px 16px;border-radius:14px;background:var(--panel);border-left:4px solid var(--warn,#d98a00);max-width:760px}.nnw ul{margin:6px 0 0;padding-left:18px;font-size:15px}.nnw li{margin:3px 0}
+table.nnt{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}table.nnt th{font-size:12px;color:var(--ink2);font-weight:600;text-align:right;padding:8px 6px;border-bottom:1px solid var(--rule);white-space:nowrap}table.nnt td{text-align:right;padding:9px 6px;border-bottom:1px solid var(--rule);white-space:nowrap}table.nnt td:first-child{white-space:normal}table.nnt tfoot td{border-bottom:0;font-weight:600}
 .nnh{font-size:15px;font-weight:700;margin:18px 0 0}
 .chg-list{list-style:none;margin:10px 0 0;padding:0;font-size:14px}.chg-list li{padding:8px 0;border-bottom:1px solid var(--rule)}.chg-list code{font-size:13px;overflow-wrap:anywhere}
 .row2{display:flex;gap:10px;align-items:center}.row2 .fi{flex:1}
@@ -247,6 +249,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
   <p class="small muted" id="rangeNote" style="margin:10px 0 0"></p>
  </div>
 </div>
+<div class="wrap" id="nnWarn" hidden style="margin-top:clamp(20px,3vw,32px)"></div>
 <div class="wrap" style="margin-top:clamp(36px,5vw,64px);padding-top:clamp(28px,4vw,48px);border-top:1px solid var(--rule)">
  <div id="assetBars" style="max-width:760px"></div>
 </div></section>
@@ -258,6 +261,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
   <h1 style="margin-top:22px">Investments</h1>
   <div class="big" id="pValue">–</div>
   <div class="chg" id="pChg"></div>
+  <p class="small" id="pXirr" style="margin:8px 0 0" hidden></p>
  </div>
  <div class="hs">
   <div class="kpis" id="pKpis" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px;margin-top:28px"></div>
@@ -282,6 +286,13 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
   <th data-k="name">Fund</th><th data-k="value" aria-sort="descending">Value</th><th data-k="price">Price</th><th data-k="shares">Units</th><th data-k="gav">Avg cost</th><th data-k="gainKr">Gain</th><th data-k="gainPct">Gain %</th><th data-k="todayPct">Today</th><th data-k="alloc">Weight</th><th data-k="ter">TER</th><th data-k="trend">This year</th>
  </tr></thead><tbody></tbody><tfoot></tfoot></table></div>
  <p class="muted small">Prices and values in NOK. Weight is share of everything listed here, pensions included.</p>
+</div></section>
+
+<section id="nordnet" class="band" hidden><div class="wrap">
+ <h1 class="pt">Nordnet</h1>
+ <select class="fi" id="nnSeg" aria-label="Section" style="margin-top:14px;width:auto;max-width:calc(100% - 60px);min-height:44px;font-size:15px;padding:0 36px 0 14px"></select>
+ <p class="small muted" id="nnSub" style="margin:8px 0 0"></p>
+ <div id="nnOut"></div>
 </div></section>
 
 <section id="allocation" class="band"><div class="wrap">
@@ -455,7 +466,7 @@ function M(){
   if(!(a in sec)){sec[a]=cur;ccy[a]=String(r[1]??'').trim();trend[a]=m.months.map((_,i)=>num(r[i+2]))}}
  const grpOf=n=>{const s=sec[n]||'';return /pension/i.test(s)?'Pension':/bond/i.test(s)?'Bonds':'Funds & ETFs'};
  m.cash=num(cell('Cash'));
- m.nnIds=new Set(rowsOf('nnx').slice(1).map(r=>String(r[0]??'').trim()).filter(Boolean));
+ m.nnIds=new Set(rowsOf('nnt').slice(1).map(r=>String(r[0]??'').trim()).filter(Boolean));
  {const c=rowsOf('nncash')[0]||[];m.nnCash=num(c[0]);m.nnCashDate=String(c[1]||'')}
  const hr=rowsOf('hold');
  m.hold=hr.slice(1).filter(r=>t0(r)&&ok(num(r[2]))&&ok(num(r[4]))).map(r=>({ticker:t0(r),name:String(r[1]||'').trim(),shares:num(r[2]),price:num(r[3]),value:num(r[4]),gav:num(r[5]),gainPct:num(r[6]),gainKr:num(r[7]),alloc:num(r[8]),todayPct:num(r[9]),todayKr:num(r[10]),ter:num(r[11])}));
@@ -600,7 +611,7 @@ const badge=p=>`<span class="pb" style="--pc:var(${pcol(p)})" title="${esc(p)}" 
 const GC={'Funds & ETFs':'var(--c1)','Pension':'var(--c3)','Bonds':'var(--c2)'};
 let st={cur:'NOK',grp:'All',q:'',sort:'value',dir:-1,hist:'priv',range:'YTD',prange:'YTD',pview:'own'};
 try{const p=JSON.parse(localStorage.getItem('nw-ui')||'{}');Object.assign(st,p)}catch(e){}
-const save=()=>{try{localStorage.setItem('nw-ui',JSON.stringify({cur:st.cur,grp:st.grp,hist:st.hist,range:st.range,prange:st.prange,pview:st.pview,statsOpen:st.statsOpen}))}catch(e){}};
+const save=()=>{try{localStorage.setItem('nw-ui',JSON.stringify({cur:st.cur,grp:st.grp,hist:st.hist,range:st.range,prange:st.prange,pview:st.pview,statsOpen:st.statsOpen,nn:st.nn}))}catch(e){}};
 let m;
 function seg(el,opts,val,on){el.innerHTML=opts.map(o=>`<button type="button" aria-pressed="${o===val}">${esc(o)}</button>`).join('');
  el.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>on(opts[i]))}
@@ -1062,7 +1073,7 @@ function renderStatus(){
 }
 function render(){try{m=M()}catch(e){console.error(e);return}
  try{renderBasket()}catch(e){}
- for(const f of [renderHero,renderOverview,renderPort,renderHoldings,renderAlloc,renderHist,renderFire,renderCalc,renderBudget])try{f()}catch(e){console.error(f.name,e)}
+ for(const f of [renderHero,renderOverview,renderPort,renderHoldings,renderAlloc,renderHist,renderFire,renderCalc,renderBudget,renderNordnet,renderNnBits])try{f()}catch(e){console.error(f.name,e)}
  renderStatus()}
 let shownAt=Date.now();
 const quiet=()=>{if(Date.now()-shownAt>4000)document.documentElement.classList.add('noanim')};
@@ -1258,8 +1269,11 @@ const devNote=(c,h)=>Math.abs(c.dev)>25?`<div style="grid-column:1/-1" class="ms
 function drawBuy(){const h=B.h,b=$('#buyBody'),sell=B.side==='sell',verb=sell?'Sell':'Buy';
  $('#buyTitle').textContent=(B.step==='done'?(sell?'Sold ':'Bought '):verb+' ')+h.name;
  const now=`<p class="small muted" style="margin:0 0 6px">${esc(h.ticker)} · ${esc(fu(h.shares))} units · avg cost ${esc(f2(h.gav))} kr · price ${esc(f2(h.price))} kr</p>`;
+ const hasH=B.step==='form'&&nnTx().length>0,tabs=hasH?`<div class="seg" role="group" aria-label="View" id="bTab" style="margin:4px 0 8px"></div>`:'';
+ const wireTab=()=>{if(hasH)seg($('#bTab'),['Buy or sell','History'],B.tab==='hist'?'History':'Buy or sell',v=>{B.tab=v==='History'?'hist':'trade';drawBuy()})};
+ if(hasH&&B.tab==='hist'){$('#buyTitle').textContent=h.name;b.innerHTML=now+tabs+'<div id="bHist"></div>';wireTab();drawFundHist(h,$('#bHist'));return}
  if(B.step==='form'){
-  b.innerHTML=now+`<div class="seg" role="group" aria-label="Buy or sell" id="bSide" style="margin:6px 0 2px"></div><form id="bForm" autocomplete="off">
+  b.innerHTML=now+tabs+`<div class="seg" role="group" aria-label="Buy or sell" id="bSide" style="margin:6px 0 2px"></div><form id="bForm" autocomplete="off">
    <label class="fl" for="bUnits">Units ${sell?'sold':'bought'}</label><div class="row2"><input class="fi" id="bUnits" inputmode="decimal" value="${esc(B.units)}" placeholder="e.g. 3">${sell?'<button class="btn" type="button" id="bAll">All</button>':''}</div>
    <label class="fl" for="bPrice">Price per unit</label><div class="row2"><input class="fi" id="bPrice" inputmode="decimal" value="${esc(B.price)}">${h.cur==='E'?'<div class="seg" role="group" aria-label="Currency" id="bCcy"></div>':'<span class="muted">NOK</span>'}</div>
    ${B.ccy==='EUR'?`<label class="fl" for="bRate">EUR → NOK rate</label><input class="fi" id="bRate" inputmode="decimal" value="${esc(B.rate)}">`:''}
@@ -1272,7 +1286,7 @@ function drawBuy(){const h=B.h,b=$('#buyBody'),sell=B.side==='sell',verb=sell?'S
    <p class="small" id="bErr" role="alert" style="margin:10px 0 0"></p>
    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">${BASKET.length?'<button class="btn pri" type="button" id="bAdd">Add to list</button>':'<button class="btn pri" type="submit">Review</button><button class="btn" type="button" id="bAdd">Add to list</button>'}<button class="btn" type="button" id="bCancel">Cancel</button></div>
    ${BASKET.length?`<p class="small muted" style="margin:8px 0 0">${BASKET.length} already in your list. Money paid in is set once for the whole list.</p>`:''}</form>`;
-  seg($('#bSide'),['Buy','Sell'],verb,v=>{B.side=v.toLowerCase();B.dep=B.side==='buy'&&depCol(B.h)!=='Innskudd Nordnet';B.depAmt='';drawBuy();$('#bUnits')?.focus()});
+  wireTab();seg($('#bSide'),['Buy','Sell'],verb,v=>{B.side=v.toLowerCase();B.dep=B.side==='buy'&&depCol(B.h)!=='Innskudd Nordnet';B.depAmt='';drawBuy();$('#bUnits')?.focus()});
   if(h.cur==='E')seg($('#bCcy'),['EUR','NOK'],B.ccy,v=>{B.price=v==='EUR'&&ok(m.eurnok)?raw2(pnum(B.price)/m.eurnok):v==='NOK'&&ok(m.eurnok)?raw2(pnum(B.price)*m.eurnok):B.price;B.ccy=v;drawBuy()});
   const prev=()=>{const c=calc();let html;
    if(c.tooMany)html=`<div style="grid-column:1/-1" class="msg-bad small">You only have ${esc(fu(h.shares))} units.</div>`;
@@ -1411,8 +1425,8 @@ function nnDraw(){const b=$('#nnBody');
    try{NN.res=await postFeed(req);NN.step='done';nnDraw();fetchFeed(true)}
    catch(x){g.disabled=false;g.textContent='Save to sheet';$('#nnErr').className='small msg-bad';$('#nnErr').textContent='Not saved: '+x.message}};
   return}
- const s=NN.res.summary,logged=s.trades.length||s.deposits.length||s.cash;
- b.innerHTML=`<p style="margin:4px 0 0">Saved to your sheet.</p>
+ const s=NN.res.summary,logged=s.trades.length||s.deposits.length||s.cash;let warn=[];try{warn=nnChecks(NN.a.rows.map(nnT))}catch(e){}
+ b.innerHTML=`<p style="margin:4px 0 0">Saved to your sheet.</p>${warn.length?`<div class="nnw" style="margin-top:10px"><b>Check</b><ul>${warn.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`:''}
   <ul class="nnl">${s.trades.map(t=>`<li><div>${t.side==='sell'?'Sold':'Bought'} ${esc(fu(t.units))} ${esc(t.fund)}</div><div class="r small">units now ${esc(fu(t.newShares))}</div></li>`).join('')}
   ${s.deposits.map(d=>`<li><div>Innskudd Nordnet this quarter</div><div class="r small">${esc(money(d.before))} → ${esc(money(d.after))}</div></li>`).join('')}
   ${s.cash?`<li><div>Cash (${esc(s.cash.cell)})</div><div class="r small">${ok(s.cash.before)?esc(f2(s.cash.before))+' → ':''}${esc(f2(s.cash.amount))} kr</div></li>`:''}
@@ -1424,6 +1438,179 @@ function nnDraw(){const b=$('#nnBody');
   try{await postFeed({action:'undo'});$('#nnErr').className='small msg-ok';$('#nnErr').textContent='Undone. Your sheet is back to how it was.';u.textContent='Undone';fetchFeed(true)}
   catch(x){u.disabled=false;u.textContent='Undo import';$('#nnErr').className='small msg-bad';$('#nnErr').textContent='Couldn’t undo: '+x.message}};
 }
+/* ---------- Nordnet page, fund history and checks – all from the Nordnet_Transactions tab ---------- */
+const NN_JANN=/62151229455/;            // Jannicke's bank account (her monthly deposit)
+const NN_ETF_ACC='61017596';
+const nnTick=(isin,name)=>{const t=NN_ISIN[isin];if(t&&m.hold.some(h=>h.ticker===t))return t;
+ const n=String(name||'').toLowerCase();if(!n)return null;const h=m.hold.find(h=>h.name&&h.name.toLowerCase().split(/\s+/).every(w=>n.includes(w)));return h?h.ticker:null};
+const nnT=o=>({id:String(o.Id),d:String(o['Bokføringsdag']).slice(0,10),acc:String(o['Portefølje']),ty:String(o.Transaksjonstype),name:String(o.Verdipapir||''),isin:String(o.ISIN||''),
+ u:nnN(o.Antall),kurs:nnN(o.Kurs),amt:nnN(o['Beløp']),res:nnN(o.Resultat),tot:nnN(o['Totalt antall']),saldo:nnN(o.Saldo),fx:nnN(o.Vekslingskurs),txt:String(o.Transaksjonstekst||''),fee:nnN(o['Totale Avgifter'])});
+function nnTx(){const r=rowsOf('nnt');if(r.length<2)return [];if(NNX.src===r)return NNX.tx;
+ const h=r[0];NNX.tx=r.slice(1).filter(x=>/^\d+$/.test(String(x[0]).trim())).map(x=>{const o={};h.forEach((k,i)=>o[k]=x[i]??'');return nnT(o)});NNX.src=r;NNX.st=null;return NNX.tx}
+const NNX={src:null,tx:[],st:null};
+const nnDate=s=>new Date(String(s).slice(0,10)+'T12:00:00');
+const isExtIn=t=>t.ty==='INNSKUDD'&&!/^internal/i.test(t.txt),isExtOut=t=>/^UTTAK/.test(t.ty)&&/^uttak til konto/i.test(t.txt);
+// yearly rate r with sum(cf / (1+r)^(days/365)) = 0
+function xirr(fl){fl=fl.filter(f=>ok(f.v)&&Math.abs(f.v)>0.004);if(fl.length<2||!fl.some(f=>f.v>0)||!fl.some(f=>f.v<0))return NaN;
+ const t0=fl[0].t,y=fl.map(f=>(f.t-t0)/(365*864e5)),f=r=>fl.reduce((a,c,i)=>a+c.v/Math.pow(1+r,y[i]),0);
+ let lo=-0.99,hi=10,flo=f(lo),fhi=f(hi);if(!(flo*fhi<0))return NaN;
+ for(let i=0;i<200;i++){const mid=(lo+hi)/2,fm=f(mid);if(Math.abs(fm)<1e-7||hi-lo<1e-9)return mid;if(flo*fm<0){hi=mid;fhi=fm}else{lo=mid;flo=fm}}return (lo+hi)/2}
+function nnStats(inp){if(NNX.st&&NNX.st.inp===inp&&NNX.st.hold===m.hold)return NNX.st;
+ let tx=inp;tx=[...tx].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:Number(a.id)-Number(b.id));
+ // fund mergers / switches: old ISIN -> new ISIN (same day, same account)
+ const alias={};for(const o of tx.filter(t=>t.ty==='BYTTE UTTAK VP')){const n=tx.find(t=>t.ty==='BYTTE INNLEGG VP'&&t.d===o.d&&t.acc===o.acc);if(n&&n.isin!==o.isin)alias[o.isin]=n.isin}
+ const root=i=>{let k=0;while(alias[i]&&k++<10)i=alias[i];return i};
+ const lastU={},lastS={};for(const t of tx){if(t.isin&&/^(KJØPT|SALG|BYTTE)/.test(t.ty))lastU[t.acc+'|'+t.isin]=t;lastS[t.acc]=t}
+ const units={};for(const k in lastU){const t=lastU[k],tk=nnTick(t.isin,t.name);if(tk)units[tk]=(units[tk]||0)+t.tot}
+ const accs=Object.values(lastS).map(t=>({acc:t.acc,v:t.saldo,d:t.d})),cash=accs.reduce((a,x)=>a+x.v,0);
+ const held=m.hold.filter(h=>units[h.ticker]>0.0001),value=held.reduce((a,h)=>a+h.value,0)+cash;
+ const today=new Date(),T=today.getTime();
+ // total: money in and out of Nordnet, and what it's worth today
+ const ext=tx.filter(t=>isExtIn(t)||isExtOut(t));
+ const fl=ext.map(t=>({t:nnDate(t.d).getTime(),v:isExtIn(t)?-Math.abs(t.amt):Math.abs(t.amt)}));
+ const netIn=-fl.reduce((a,f)=>a+f.v,0),total={xirr:xirr([...fl,{t:T,v:value}]),value,netIn,gain:value-netIn,since:ext[0]?.d||tx[0]?.d};
+ // per fund (all accounts; a merged fund keeps the old fund's history)
+ const funds=held.map(h=>{const rs=tx.filter(t=>/^(KJØPT|SALG|UTBYTTE|REINVESTERT UTBYTTE)$/.test(t.ty)&&t.isin&&(NN_ISIN[root(t.isin)]===h.ticker||nnTick(root(t.isin),t.name)===h.ticker));
+  const f=rs.map(t=>({t:nnDate(t.d).getTime(),v:t.amt}));const paid=-f.reduce((a,x)=>a+x.v,0);
+  return {h,xirr:xirr([...f,{t:T,v:h.value}]),since:rs[0]?.d,paid,gain:h.value-paid,n:rs.filter(t=>t.ty==='KJØPT'||t.ty==='SALG').length}}).sort((a,b)=>b.h.value-a.h.value);
+ // per year
+ // money taken out and paid back in within 7 days (same amount) isn't counted in the yearly figures
+ const trip=new Set();for(const w of ext.filter(isExtOut)){const back=ext.find(d=>isExtIn(d)&&!trip.has(d.id)&&Math.abs(Math.abs(d.amt)-Math.abs(w.amt))<0.01&&Math.abs(nnDate(d.d)-nnDate(w.d))<=7*864e5);if(back){trip.add(w.id);trip.add(back.id)}}
+ const Y={},yr=t=>t.d.slice(0,4),Yo=y=>Y[y]||(Y[y]={you:0,jann:0,out:0,plat:0,rent:0,trade:0,div:0,reinv:0,real:0});
+ for(const t of tx){const o=Yo(yr(t));
+  if(trip.has(t.id)){}
+  else if(isExtIn(t))(NN_JANN.test(t.txt)?(o.jann+=Math.abs(t.amt)):(o.you+=Math.abs(t.amt)));
+  else if(isExtOut(t))o.out+=Math.abs(t.amt);
+  else if(/^(PLATTFORMAVG|TILBAKEBET\. FOND AVG)/.test(t.ty))o.plat+=t.amt;
+  else if(/RENTE$/.test(t.ty)&&t.ty!=='RENTE')o.rent+=t.amt;
+  else if(t.ty==='UTBYTTE')o.div+=t.amt;
+  else if(t.ty==='REINVESTERT UTBYTTE')o.reinv+=-t.amt;
+  if(t.ty==='SALG')o.real+=t.res*(t.fx||1);
+  if((t.ty==='KJØPT'||t.ty==='SALG')&&t.fee)o.trade-=Math.abs(t.fee)}
+ // Nordnet value at each year end, from Historical_Private_Stocks
+ const hv={};{const r=rowsOf('hps'),c=(r[0]||[]).findIndex(x=>String(x).trim()==='Nordnet');
+  if(c>=0)for(const x of r.slice(1)){const d=String(x[0]||'').trim(),mm=d.match(/^31[\/.]12[\/.](\d{4})$/)||d.match(/^12[\/.]31[\/.](\d{4})$/);if(mm&&ok(num(x[c])))hv[mm[1]]=num(x[c])}}
+ const years=Object.keys(Y).sort();let prev=0;
+ const rows=years.map(y=>{const o=Y[y],net=o.you+o.jann-o.out,v=hv[y],growth=ok(v)?v-prev-net:NaN;if(ok(v))prev=v;return {y,...o,net,v,growth,fees:o.plat+o.rent+o.trade}});
+ const sales=tx.filter(t=>t.ty==='SALG').map(t=>({t,res:t.res*(t.fx||1)})).reverse();
+ return NNX.st={inp,tx,hold:m.hold,alias,root,units,accs,cash,value,total,funds,rows,sales,last:tx.length?tx[tx.length-1].d:''}}
+// things that look missing or wrong, judged from the latest data in the file
+function nnChecks(tx){if(!tx.length)return [];const S=nnStats(tx),out=[],D=nnDate(S.last),today=new Date(),day=864e5;
+ const age=Math.floor((today-D)/day);if(age>35)out.push(`The latest Nordnet data is from ${nnDay(S.last)} – export a new file and import it on Holdings.`);
+ for(const a of S.accs)if(a.v<-0.004)out.push(`Account …${a.acc.slice(-3)} is at ${f2(a.v)} kr – Nordnet charges interest on that. Move a little money into it.`);
+ const ref=(dom,lag)=>{let r=new Date(D.getFullYear(),D.getMonth(),dom,12);if(D-r<lag*day)r=new Date(D.getFullYear(),D.getMonth()-1,dom,12);return r};
+ const within=(t,r,a,b)=>{const x=nnDate(t.d);return x>=new Date(r-a*day)&&x<=new Date(+r+b*day)};
+ const etfRef=ref(5,5),fundRef=ref(28,6),lbl=r=>`${r.getDate()}. ${MON[r.getMonth()]}`;
+ const had=(test,r,back)=>S.tx.some(t=>test(t)&&within(t,r,back,0));
+ // only check what you normally do (seen in the 3 months before)
+ const etfBuy=t=>t.ty==='KJØPT'&&!/^NO/.test(t.isin)&&t.acc===NN_ETF_ACC,fundBuy=t=>t.ty==='KJØPT'&&/^NO/.test(t.isin);
+ if(had(etfBuy,new Date(etfRef-20*day),100)&&!S.tx.some(t=>etfBuy(t)&&within(t,etfRef,3,5)))out.push(`No ETF buy found around ${lbl(etfRef)} (monthly plan).`);
+ if(had(fundBuy,new Date(fundRef-20*day),100)&&!S.tx.some(t=>fundBuy(t)&&within(t,fundRef,4,6)))out.push(`No fund buy found around ${lbl(fundRef)} (monthly plan).`);
+ const youIn=t=>isExtIn(t)&&!NN_JANN.test(t.txt)&&Math.abs(t.amt)>=1000,janIn=t=>isExtIn(t)&&NN_JANN.test(t.txt);
+ if(had(youIn,new Date(etfRef-35*day),100)&&!S.tx.some(t=>youIn(t)&&within(t,etfRef,35,1)))out.push(`Your monthly deposit before the ${lbl(etfRef)} buy isn’t in the file.`);
+ if(had(janIn,new Date(fundRef-20*day),100)&&!S.tx.some(t=>janIn(t)&&within(t,fundRef,20,2)))out.push(`Jannicke’s monthly deposit before ${lbl(fundRef)} isn’t in the file.`);
+ return out}
+const nnTyLbl={KJØPT:'Buy',SALG:'Sale',INNSKUDD:'Deposit','UTTAK INTERNT':'Withdrawal',PLATTFORMAVGIFT:'Platform fee','PLATTFORMAVG KORR':'Platform fee correction','TILBAKEBET. FOND AVG':'Fund fee refund',
+ OVERBELÅNINGSRENTE:'Interest (overdrawn)',DEBETRENTE:'Debit interest',UTBYTTE:'Dividend','REINVESTERT UTBYTTE':'Dividend reinvested','BYTTE INNLEGG VP':'Fund switch in','BYTTE UTTAK VP':'Fund switch out',ERSTATNING:'Refund'};
+const nnLbl=t=>nnTyLbl[t.ty]||t.ty.charAt(0)+t.ty.slice(1).toLowerCase();
+const pctY=x=>ok(x)?NB(x*100,1,1)+' %':'–';
+// stacked columns with a tap/hover tooltip
+function colChart(id,cfg){const fig=document.getElementById(id),s=fig.querySelector('svg'),tip=fig.querySelector('.tip');
+ const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;const n=cfg.labels.length;
+  const tot=cfg.labels.map((_,i)=>cfg.series.reduce((a,sr)=>a+Math.max(0,sr.values[i]||0),0)),hi=Math.max(...tot,1),tk=nice(0,hi,4),top=tk[tk.length-1];
+  const L=56,R=8,T=10,B=28,bw=Math.min(44,(W-L-R)/n*0.6),x=i=>L+(i+.5)*(W-L-R)/n,yy=v=>T+(top-v)/top*(H-T-B),ink2=css('--ink2'),grid=css('--grid');let h='';
+  for(const t of tk)h+=`<line x1="${L}" x2="${W-R}" y1="${yy(t)}" y2="${yy(t)}" stroke="${grid}"/><text x="${L-8}" y="${yy(t)+4}" text-anchor="end" font-size="12" fill="${ink2}">${esc(shortN(t))}</text>`;
+  cfg.labels.forEach((l,i)=>{let acc=0;const segs=cfg.series.map(sr=>({sr,v:Math.max(0,sr.values[i]||0)})).filter(z=>z.v>0);
+   segs.forEach((z,k)=>{const y0=yy(acc),y1=yy(acc+z.v);acc+=z.v;const hgt=Math.max(0,y0-y1-(k<segs.length-1?2:0)),topSeg=k===segs.length-1;
+    h+=topSeg&&hgt>4?`<path d="M${x(i)-bw/2} ${y0}V${y1+4}q0 -4 4 -4h${bw-8}q4 0 4 4V${y0}z" fill="${css(z.sr.color)}"/>`:`<rect x="${x(i)-bw/2}" y="${y0-hgt}" width="${bw}" height="${hgt}" fill="${css(z.sr.color)}"/>`});
+   h+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle" font-size="12" fill="${ink2}">${esc(l)}</text>`;
+   h+=`<rect x="${x(i)-(W-L-R)/n/2}" y="0" width="${(W-L-R)/n}" height="${H}" fill="transparent" data-i="${i}"/>`});
+  s.innerHTML=h;
+  const show=e=>{const r=e.target.closest('[data-i]');if(!r)return;const i=+r.dataset.i;
+   tip.innerHTML=`<div>${esc(cfg.labels[i])}</div>`+cfg.series.map(sr=>`<div>${esc(sr.name)}: <b>${esc(cfg.fmt(sr.values[i]||0))}</b></div>`).join('')+(cfg.extra?cfg.extra(i):'');tip.classList.add('on');
+   const tw=tip.offsetWidth;let lx=x(i)+bw/2+8;if(lx+tw>W)lx=x(i)-bw/2-tw-8;tip.style.left=Math.max(0,lx)+'px';tip.style.top=T+'px'};
+  s.onpointermove=show;s.onpointerdown=show;s.onpointerleave=()=>tip.classList.remove('on')};
+ charts[id]?.disconnect();const ro=new ResizeObserver(draw);ro.observe(s);charts[id]=ro;draw()}
+let NNP={n:60};
+const nnTable=(head,rows,foot)=>`<div class="scroll"><table class="nnt"><thead><tr>${head.map((h,i)=>`<th${i?'':' style="text-align:left"'}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>`<td${i?'':' style="text-align:left"'}>${c}</td>`).join('')}</tr>`).join('')}</tbody>${foot?`<tfoot><tr>${foot.map((c,i)=>`<td${i?'':' style="text-align:left"'}>${c}</td>`).join('')}</tr></tfoot>`:''}</table></div>`;
+const kpiH=list=>`<div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:14px">${list.map(([v,l,c])=>`<div class="kpi"><div class="v ${c||''}">${esc(v)}</div><div class="l">${esc(l)}</div></div>`).join('')}</div>`;
+const mc=(v,sign)=>`<span class="${sign?cls(v):''}">${esc(money(v,'NOK',!!sign))}</span>`;
+function renderNordnet(){const el=$('#nnOut');if(!el)return;const tx=nnTx();
+ const opts=[['ret','Returns'],['in','Money in'],['fee','Fees & interest'],['div','Dividends & gains'],['tx','Transactions']];
+ if(!opts.some(o=>o[0]===st.nn))st.nn='ret';
+ const sel=$('#nnSeg');sel.innerHTML=opts.map(([k,n])=>`<option value="${k}"${k===st.nn?' selected':''}>${esc(n)}</option>`).join('');sel.onchange=()=>{st.nn=sel.value;save();renderNordnet()};
+ if(!tx.length){el.innerHTML=`<p class="muted" style="margin-top:14px">No Nordnet data yet. Go to <a href="#holdings">Holdings</a> and tap <b>Import from Nordnet</b>.</p>`;$('#nnSub').textContent='';return}
+ const S=nnStats(tx),yNow=String(new Date().getFullYear());
+ $('#nnSub').textContent=`Data up to ${nnDay(S.last)} · ${tx.length} transactions`;
+ const li=(l1,l2,r1,r2)=>`<li><div><b>${l1}</b>${l2?`<br><span class="small muted">${l2}</span>`:''}</div><div class="r">${r1}${r2?`<br><span class="small">${r2}</span>`:''}</div></li>`;
+ const tr=(n,w)=>n+' '+(n===1?w:w+'s');
+ if(st.nn==='ret'){const T=S.total;
+  el.innerHTML=kpiH([[pctY(T.xirr),'Real return per year (XIRR)',cls(T.xirr)],[money(T.value),'Value now (funds + cash)'],[money(T.netIn),'Paid in, net'],[money(T.gain,'NOK',true),'Gain',cls(T.gain)]])+
+   `<p class="small muted" style="margin:10px 0 0;max-width:70ch">XIRR is the yearly return you actually got, counting when each krone went in (since ${esc(nnDay(T.since))}). Money moved between your own accounts doesn’t count; your and Jannicke’s deposits do.</p>
+   <h3 style="margin-top:clamp(24px,4vw,36px)">Per fund</h3><ul class="nnl">`+
+   S.funds.map(f=>li(esc(f.h.name),`XIRR <b class="${cls(f.xirr)}">${esc(pctY(f.xirr))}</b> · ${esc(tr(f.n,'trade'))}${f.since?' since '+esc(nnDay(f.since)):''}`,esc(money(f.h.value)),mc(f.gain,1))).join('')+
+   `</ul><p class="small muted" style="margin:8px 0 0">Gain = value now − (bought − sold − cash dividends). A fund held only a short time can show a big XIRR – it’s a yearly rate.</p>`;return}
+ if(st.nn==='in'){const R=S.rows,sum=k=>R.reduce((a,r)=>a+r[k],0);
+  el.innerHTML=`<div class="legend" style="margin-top:14px"><span><i style="--c:var(--c1)"></i>You</span><span><i style="--c:var(--c5)"></i>Jannicke</span></div>
+   <div class="fig" id="nnInFig" style="min-height:240px"><svg role="img" aria-label="Money paid in per year"></svg><div class="tip"></div></div>
+   <ul class="nnl">`+[...R].reverse().map(r=>li(esc(r.y),`You ${esc(money(r.you))} · Jannicke ${esc(money(r.jann))}${r.out?' · taken out '+esc(money(r.out)):''}${ok(r.v)?'<br>Value at year end '+esc(money(r.v)):''}`,
+     esc(money(r.net))+' <span class="small muted">in</span>',ok(r.growth)?mc(r.growth,1)+' <span class="muted">market</span>':'')).join('')+
+   li('Total',`You ${esc(money(sum('you')))} · Jannicke ${esc(money(sum('jann')))}${sum('out')?' · taken out '+esc(money(sum('out'))):''}`,'<b>'+esc(money(sum('net')))+'</b>','')+`</ul>
+   <p class="small muted" style="margin:8px 0 0">Deposits from the bank only. Value at year end comes from the Nordnet column in Historical_Private_Stocks (this year: today). Market = change in value − net money in.</p>`;
+  colChart('nnInFig',{labels:R.map(r=>r.y),series:[{name:'You',color:'--c1',values:R.map(r=>r.you)},{name:'Jannicke',color:'--c5',values:R.map(r=>r.jann)}],fmt:v=>money(v),
+   extra:i=>R[i].out?`<div>Taken out: <b>${esc(money(R[i].out))}</b></div>`:''});return}
+ if(st.nn==='fee'){const R=S.rows,c=R.find(r=>r.y===yNow)||{plat:0,rent:0,trade:0,fees:0},sum=k=>R.reduce((a,r)=>a+r[k],0);
+  el.innerHTML=kpiH([[money(c.plat,'NOK',true),'Platform fees '+yNow+' (net of refunds)',cls(c.plat)],[money(c.rent,'NOK',true),'Interest '+yNow,cls(c.rent)],[money(c.trade,'NOK',true),'Trade fees '+yNow,cls(c.trade)],[pct(S.value?Math.abs(c.fees)/S.value*100:NaN,3,false),'Of the portfolio value']])+
+   `<h3 style="margin-top:clamp(24px,4vw,36px)">Per year</h3><ul class="nnl">`+
+   [...R].reverse().filter(r=>r.fees).map(r=>li(esc(r.y),`Platform ${esc(money(r.plat,'NOK',true))} · interest ${esc(money(r.rent,'NOK',true))} · trades ${esc(money(r.trade,'NOK',true))}`,mc(r.fees,1),'')).join('')+
+   li('Total',`Platform ${esc(money(sum('plat'),'NOK',true))} · interest ${esc(money(sum('rent'),'NOK',true))} · trades ${esc(money(sum('trade'),'NOK',true))}`,'<b>'+mc(sum('fees'),1)+'</b>','')+`</ul>
+   <p class="small muted" style="margin:8px 0 0">Platform fees are what Nordnet takes from the cash on each account, minus the fund-fee refunds. Fund running costs (TER) are inside the fund prices and not included here.</p>`;return}
+ if(st.nn==='div'){const R=S.rows.filter(r=>r.div||r.real||r.reinv).reverse();
+  el.innerHTML=`<ul class="nnl" style="margin-top:14px">`+R.map(r=>li(esc(r.y),`Dividends ${esc(money(r.div))}${r.reinv?' (reinvested '+esc(money(r.reinv))+')':''} · realised gains ${esc(money(r.real,'NOK',true))}`,mc(r.div+r.real,1),'')).join('')+`</ul>
+   <p class="small muted" style="margin:8px 0 0">Realised gain is Nordnet’s result for each sale (ETF results converted from EUR at the day’s rate). Compare with Nordnet’s yearly tax report before using it in the tax return.</p>
+   <h3 style="margin-top:clamp(24px,4vw,36px)">Sales</h3>`+
+   (S.sales.length?`<ul class="nnl">${S.sales.map(z=>li(esc(z.t.name),`${esc(nnDay(z.t.d))} · ${esc(fu(z.t.u))} units`,esc(money(z.t.amt)),mc(z.res,1))).join('')}</ul>`:'<p class="muted small">No sales.</p>');return}
+ // transactions
+ const types=[...new Set(S.tx.map(nnLbl))].sort(),fundsL=[...new Set(S.tx.map(t=>t.name).filter(Boolean))].sort();
+ {el.innerHTML=`<div class="tools" style="margin-top:14px"><input type="search" id="nnQ" placeholder="Search" aria-label="Search transactions" value="${esc(NNP.q||'')}">
+   <select class="fi" id="nnTy" aria-label="Type" style="width:auto;min-height:44px"><option value="">All types</option>${types.map(t=>`<option${t===NNP.ty?' selected':''}>${esc(t)}</option>`).join('')}</select>
+   <select class="fi" id="nnF" aria-label="Fund" style="width:auto;max-width:100%;min-height:44px"><option value="">All funds</option>${fundsL.map(t=>`<option${t===NNP.f?' selected':''}>${esc(t)}</option>`).join('')}</select></div><div id="nnList"></div>`;
+  $('#nnQ').oninput=e=>{NNP.q=e.target.value;NNP.n=60;nnList(S)};$('#nnTy').onchange=e=>{NNP.ty=e.target.value;NNP.n=60;nnList(S)};$('#nnF').onchange=e=>{NNP.f=e.target.value;NNP.n=60;nnList(S)}}
+ nnList(S)}
+function nnList(S){const q=(NNP.q||'').toLowerCase();
+ const all=S.tx.filter(t=>(!NNP.ty||nnLbl(t)===NNP.ty)&&(!NNP.f||t.name===NNP.f)&&(!q||(t.name+' '+t.txt+' '+nnLbl(t)+' '+t.acc+' '+t.d).toLowerCase().includes(q))).reverse();
+ const list=all.slice(0,NNP.n);
+ $('#nnList').innerHTML=`<p class="small muted" style="margin:10px 0 0">${all.length} transactions</p><ul class="nnl">${list.map(t=>`<li><div><b>${esc(nnLbl(t))}</b>${t.name?' · '+esc(t.name):''}<br><span class="small muted">${esc(nnDay(t.d))} · …${esc(t.acc.slice(-3))}${t.u&&t.isin?` · ${esc(fu(Math.abs(t.u)))} units`:''}${!t.name&&t.txt?' · '+esc(t.txt):''}</span></div><div class="r ${t.amt<0?'':'up'}">${t.amt?esc(money(t.amt,'NOK',true)):'–'}</div></li>`).join('')}</ul>
+  ${all.length>list.length?`<button class="btn" type="button" id="nnMore" style="margin-top:12px">Show more</button>`:''}`;
+ if($('#nnMore'))$('#nnMore').onclick=()=>{NNP.n+=100;nnList(S)}}
+// warnings on Overview, XIRR on Investments
+function renderNnBits(){const tx=nnTx(),w=$('#nnWarn'),x=$('#pXirr');
+ if(w){const list=MODE==='feed'||tx.length?nnChecks(tx):[];w.hidden=!list.length;w.innerHTML=list.length?`<div class="nnw" role="status"><b>Nordnet</b><ul>${list.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`:''}
+ if(x){const S=tx.length?nnStats(tx):null;x.hidden=!S||!ok(S.total.xirr);if(S&&ok(S.total.xirr))x.innerHTML=`Real return at Nordnet: <b class="${cls(S.total.xirr)}">${esc(pctY(S.total.xirr))} a year</b> <span class="muted">(XIRR, since ${esc(S.total.since.slice(0,4))})</span>`}}
+// fund history (in the buy/sell sheet)
+function fundHist(h){const tx=nnTx();if(!tx.length)return null;const S=nnStats(tx);
+ return S.tx.filter(t=>(t.ty==='KJØPT'||t.ty==='SALG'||t.ty==='REINVESTERT UTBYTTE')&&t.isin&&(NN_ISIN[S.root(t.isin)]===h.ticker||nnTick(S.root(t.isin),t.name)===h.ticker))}
+function drawFundHist(h,b){const rs=fundHist(h)||[];
+ if(!rs.length){b.innerHTML=`<p class="muted small" style="margin:10px 0 0">No Nordnet transactions for this fund${nnTx().length?'':' yet – import your Nordnet file on Holdings'}.</p>`;return}
+ const pts=rs.map(t=>({t,d:nnDate(t.d).getTime(),p:Math.abs(t.u)?Math.abs(t.amt)/Math.abs(t.u):NaN,buy:t.ty!=='SALG'}));
+ const bu=rs.filter(t=>t.ty==='KJØPT'),units=bu.reduce((a,t)=>a+Math.abs(t.u),0),spent=bu.reduce((a,t)=>a+Math.abs(t.amt),0);
+ b.innerHTML=kpiH([[String(bu.length),'Buys'],[fu(units),'Units bought'],[money(spent),'Spent on buys'],[ok(h.gav)?f2(h.gav)+' kr':'–','Avg cost now']])+
+  `<div class="legend" style="margin-top:12px"><span><i style="--c:var(--c1)"></i>Price paid</span><span><i style="--c:var(--down)"></i>Sold at</span><span><i class="d" style="--c:var(--ink2)"></i>Avg cost</span><span><i style="--c:var(--c4)"></i>Price now</span></div>
+  <div class="fig" id="fhFig" style="min-height:200px"><svg role="img" aria-label="Price per unit at each buy"></svg><div class="tip"></div></div>
+  <ul class="nnl">${[...pts].reverse().map(z=>`<li><div><b>${esc(nnLbl(z.t))}</b> · ${esc(fu(Math.abs(z.t.u)))} units<br><span class="small muted">${esc(nnDay(z.t.d))} · ${esc(f2(z.p))} kr per unit</span></div><div class="r">${esc(money(Math.abs(z.t.amt)))}</div></li>`).join('')}</ul>`;
+ const fig=$('#fhFig'),s=fig.querySelector('svg'),tip=fig.querySelector('.tip');
+ const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;const ps=pts.filter(z=>ok(z.p)),vals=[...ps.map(z=>z.p),h.price,h.gav].filter(ok);
+  let lo=Math.min(...vals),hi=Math.max(...vals);const pad=(hi-lo)*.12||hi*.05;lo-=pad;hi+=pad;const tk=nice(lo,hi,3);lo=tk[0];hi=tk[tk.length-1];
+  const t0=Math.min(...ps.map(z=>z.d)),t1=Math.max(Date.now(),...ps.map(z=>z.d)),L=56,R=10,T=10,B=26,x=t=>L+(t-t0)/((t1-t0)||1)*(W-L-R),yy=v=>T+(hi-v)/(hi-lo)*(H-T-B),ink2=css('--ink2'),grid=css('--grid');let g='';
+  for(const t of tk)g+=`<line x1="${L}" x2="${W-R}" y1="${yy(t)}" y2="${yy(t)}" stroke="${grid}"/><text x="${L-8}" y="${yy(t)+4}" text-anchor="end" font-size="12" fill="${ink2}">${esc(shortN(t))}</text>`;
+  const y0=new Date(t0).getFullYear(),y1=new Date(t1).getFullYear();for(let y=y0+1;y<=y1;y++){const xx=x(new Date(y,0,1).getTime());if(xx>L+20&&xx<W-R-10)g+=`<text x="${xx}" y="${H-8}" text-anchor="middle" font-size="12" fill="${ink2}">${y}</text>`}
+  if(ok(h.gav))g+=`<line x1="${L}" x2="${W-R}" y1="${yy(h.gav)}" y2="${yy(h.gav)}" stroke="${ink2}" stroke-width="2" stroke-dasharray="5 4"/>`;
+  if(ok(h.price))g+=`<line x1="${L}" x2="${W-R}" y1="${yy(h.price)}" y2="${yy(h.price)}" stroke="${css('--c4')}" stroke-width="2"/>`;
+  ps.forEach((z,i)=>g+=`<circle cx="${x(z.d)}" cy="${yy(z.p)}" r="5" fill="${css(z.buy?'--c1':'--down')}" stroke="${css('--bg')}" stroke-width="2" data-i="${i}"/>`);
+  s.innerHTML=g;const show=e=>{const r=s.getBoundingClientRect(),px=e.clientX-r.left;let bi=0,bd=1e9;ps.forEach((z,i)=>{const dd=Math.abs(x(z.d)-px);if(dd<bd){bd=dd;bi=i}});const z=ps[bi];
+   tip.innerHTML=`<div>${esc(nnDay(z.t.d))}</div><div>${esc(nnLbl(z.t))}: <b>${esc(fu(Math.abs(z.t.u)))} × ${esc(f2(z.p))} kr</b></div>`;tip.classList.add('on');const tw=tip.offsetWidth;let lx=x(z.d)+10;if(lx+tw>W)lx=x(z.d)-tw-10;tip.style.left=Math.max(0,lx)+'px';tip.style.top=T+'px'};
+  s.onpointermove=show;s.onpointerdown=show;s.onpointerleave=()=>tip.classList.remove('on')};
+ charts.fhFig?.disconnect();const ro=new ResizeObserver(draw);ro.observe(s);charts.fhFig=ro;draw()}
 $('#nnBtn').onclick=nnOpen;$('#nnClose').onclick=nnClose;$('#nnScrim').onclick=nnClose;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#nnModal').hidden)nnClose()});
 $('#nnFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;if(!NN)NN={step:'pick'};
@@ -1511,7 +1698,7 @@ function tagMoney(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_T
  document.addEventListener('click',e=>{if(e.target.closest('.privBtn'))set(!document.documentElement.classList.contains('priv'))})}
 renderSec();
 render();
-const PAGES=[['overview','Overview','Net worth and what it\u2019s made of','--c1'],['investments','Investments','Return vs money paid in','--c5'],['holdings','Holdings','Every fund, gain and fee','--c2'],['allocation','Allocation','Targets, rebalancing, exposure','--c3'],['history','History','Paid in vs value over time','--c4'],['budget','Budget','Money in and out each month','--c2'],['fire','FIRE','Road to financial independence','--ink'],['calculator','Calculator','What if you move money between ETFs','--c4']];
+const PAGES=[['overview','Overview','Net worth and what it\u2019s made of','--c1'],['investments','Investments','Return vs money paid in','--c5'],['holdings','Holdings','Every fund, gain and fee','--c2'],['nordnet','Nordnet','Real return, money in, fees, dividends','--c1'],['allocation','Allocation','Targets, rebalancing, exposure','--c3'],['history','History','Paid in vs value over time','--c4'],['budget','Budget','Money in and out each month','--c2'],['fire','FIRE','Road to financial independence','--ink'],['calculator','Calculator','What if you move money between ETFs','--c4']];
 const drawer=$('#drawer'),scrim=$('#scrim'),mb=$('#menuBtn');
 $('#menu').innerHTML=PAGES.map(([id,t,sub,c])=>`<li><a href="#${id}" style="--l:var(${c})"><i></i><span>${t}<small>${sub}</small></span></a></li>`).join('');
 const openM=o=>{drawer.classList.toggle('on',o);scrim.classList.toggle('on',o);mb.setAttribute('aria-expanded',o);if(o)drawer.querySelector('[aria-current=page]')?.focus();else if(document.activeElement&&drawer.contains(document.activeElement))mb.focus()};

@@ -37,9 +37,11 @@ const RANGES = {
   xc: 'Regions!A1:Z400',
   xi: 'Industries!A1:Z200',
   re: "'Recurring Expenses'!A1:L40",
-  tax: 'TaxTable!A1:B2000',
-  nnx: 'Nordnet_Transactions!A1:A5000'
+  tax: 'TaxTable!A1:B2000'
 };
+// columns of Nordnet_Transactions the app reads (Nordnet page, fund history, checks)
+const NN_FEED = ['Id', 'Bokføringsdag', 'Portefølje', 'Transaksjonstype', 'Verdipapir', 'ISIN', 'Antall', 'Kurs', 'Beløp',
+  'Resultat', 'Totalt antall', 'Saldo', 'Vekslingskurs', 'Transaksjonstekst', 'Totale Avgifter'];
 const YEAR_TAB = /^\s*\d{4}\s*$/;   // "2025", "2026", "2027", ...
 const CACHE_SECONDS = 60;
 
@@ -64,6 +66,16 @@ function doGet(e) {
     if (/^Historical_/.test(name)) data['H:' + name] = trim_(sh.getRange('A1:Z200').getDisplayValues());
   });
 
+  try {
+    const tx = ss.getSheetByName('Nordnet_Transactions');
+    if (tx && tx.getLastRow() > 1) {
+      const all = tx.getRange(1, 1, tx.getLastRow(), tx.getLastColumn()).getDisplayValues(), head = all[0].map(function (h) { return String(h).trim(); });
+      const idx = NN_FEED.map(function (c) { return head.indexOf(c); });
+      data.nnt = [NN_FEED].concat(all.slice(1).map(function (r) {
+        return idx.map(function (i, k) { const v = i < 0 ? '' : String(r[i]); return NN_FEED[k] === 'Transaksjonstekst' ? v.slice(0, 40) : v; });
+      }));
+    } else data.nnt = [];
+  } catch (err) { data.nnt = []; }
   try { data.nncash = [[PropertiesService.getScriptProperties().getProperty('NN_CASH') || '', PropertiesService.getScriptProperties().getProperty('NN_CASH_DATE') || '']]; } catch (err) {}
 
   const body = JSON.stringify({ ok: true, updated: new Date().toISOString(), data: data });

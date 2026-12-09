@@ -149,6 +149,8 @@ body.locked{overflow:hidden}body.locked>nav,body.locked>header,body.locked>main>
 @media(max-width:600px){.modal{left:0;right:0;top:auto;bottom:0;transform:none;width:100%;max-height:92vh;border-radius:18px 18px 0 0;padding-bottom:max(22px,env(safe-area-inset-bottom))}}
 .bprev{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px;padding:14px;border-radius:12px;background:var(--panel)}.bprev b{display:block;font-size:17px;white-space:normal;overflow-wrap:anywhere}.bprev>div{min-width:0}
 @media (max-width:560px){.bprev[style*="repeat(2"]{grid-template-columns:1fr!important}.bprev{grid-template-columns:repeat(2,minmax(0,1fr))}}.bprev span{font-size:12px;color:var(--ink2)}
+.nnl{list-style:none;margin:8px 0 0;padding:0;font-size:14px}.nnl li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--rule)}.nnl li>div{flex:1;min-width:0}.nnl input{width:20px;height:20px;margin-top:2px;flex:none}.nnl .r{text-align:right;white-space:nowrap}.nnl .off{color:var(--ink2)}
+.nnh{font-size:15px;font-weight:700;margin:18px 0 0}
 .chg-list{list-style:none;margin:10px 0 0;padding:0;font-size:14px}.chg-list li{padding:8px 0;border-bottom:1px solid var(--rule)}.chg-list code{font-size:13px;overflow-wrap:anywhere}
 .row2{display:flex;gap:10px;align-items:center}.row2 .fi{flex:1}
 #holdTbl td.gcell{box-shadow:inset 4px 0 0 var(--gc);padding-left:14px}.glegend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 4px;font-size:13px;color:var(--ink2)}.glegend span{display:inline-flex;align-items:center;gap:7px}.glegend i{width:4px;height:16px;border-radius:2px;background:var(--gc)}
@@ -273,7 +275,8 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 
 <section id="holdings" class="band"><div class="wrap">
  <h1 class="pt">Holdings</h1><div class="big" id="holdTitle">–</div><div class="chg" id="holdGain"></div><p id="holdSub" class="small muted" style="margin:6px 0 0"></p>
- <div class="tools"><div class="seg" role="group" aria-label="Filter holdings" id="grpSeg"></div><input type="search" id="q" placeholder="Search fund or ticker" aria-label="Search holdings"><span class="small muted" id="buyHint" hidden>Tap a fund to buy or sell</span></div>
+ <p id="holdCash" class="small" style="margin:4px 0 0" hidden></p>
+ <div class="tools"><div class="seg" role="group" aria-label="Filter holdings" id="grpSeg"></div><input type="search" id="q" placeholder="Search fund or ticker" aria-label="Search holdings"><span class="small muted" id="buyHint" hidden>Tap a fund to buy or sell</span><button class="btn" type="button" id="nnBtn" hidden>Import from Nordnet</button><input type="file" id="nnFile" accept=".csv,.txt,text/csv,text/plain,text/tab-separated-values" hidden></div>
  <div class="glegend" id="holdLegend" aria-label="Colours"></div>
  <div class="scroll hscroll" id="holdScroll"><table id="holdTbl"><thead><tr>
   <th data-k="name">Fund</th><th data-k="value" aria-sort="descending">Value</th><th data-k="price">Price</th><th data-k="shares">Units</th><th data-k="gav">Avg cost</th><th data-k="gainKr">Gain</th><th data-k="gainPct">Gain %</th><th data-k="todayPct">Today</th><th data-k="alloc">Weight</th><th data-k="ter">TER</th><th data-k="trend">This year</th>
@@ -368,6 +371,11 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
  <div class="mh"><h3 id="buyTitle">Buy</h3><button class="mbtn" id="buyClose" type="button" aria-label="Close"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 4l10 10M14 4L4 14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
  <div id="buyBody"></div>
 </div>
+<div class="scrim" id="nnScrim" style="z-index:11"></div>
+<div class="modal" id="nnModal" role="dialog" aria-modal="true" aria-labelledby="nnTitle" hidden>
+ <div class="mh"><h3 id="nnTitle">Import from Nordnet</h3><button class="mbtn" id="nnClose" type="button" aria-label="Close"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 4l10 10M14 4L4 14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+ <div id="nnBody"></div>
+</div>
 <div class="lock" id="lock" hidden role="dialog" aria-modal="true" aria-labelledby="lockT">
  <div class="lk">
   <svg class="lk-logo" width="56" height="56" viewBox="0 0 108 108" aria-hidden="true"><rect width="108" height="108" rx="26" fill="#257de0"/><path fill="#fff" fill-opacity=".35" d="M33,71h42v4h-42z"/><path fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M34,62 L46,50 L56,57 L72,40"/><circle cx="72" cy="40" r="6.5" fill="#fff"/></svg>
@@ -446,6 +454,9 @@ function M(){
   const rest=r.slice(1).some(c=>String(c).trim()!=='');if(!rest){cur=a;continue}
   if(!(a in sec)){sec[a]=cur;ccy[a]=String(r[1]??'').trim();trend[a]=m.months.map((_,i)=>num(r[i+2]))}}
  const grpOf=n=>{const s=sec[n]||'';return /pension/i.test(s)?'Pension':/bond/i.test(s)?'Bonds':'Funds & ETFs'};
+ m.cash=num(cell('Cash'));
+ m.nnIds=new Set(rowsOf('nnx').slice(1).map(r=>String(r[0]??'').trim()).filter(Boolean));
+ {const c=rowsOf('nncash')[0]||[];m.nnCash=num(c[0]);m.nnCashDate=String(c[1]||'')}
  const hr=rowsOf('hold');
  m.hold=hr.slice(1).filter(r=>t0(r)&&ok(num(r[2]))&&ok(num(r[4]))).map(r=>({ticker:t0(r),name:String(r[1]||'').trim(),shares:num(r[2]),price:num(r[3]),value:num(r[4]),gav:num(r[5]),gainPct:num(r[6]),gainKr:num(r[7]),alloc:num(r[8]),todayPct:num(r[9]),todayKr:num(r[10]),ter:num(r[11])}));
  {const er=find(y,'EURNOK');m.eurnok=er?(num(er[15])||num(er[14])):NaN}
@@ -711,6 +722,8 @@ function renderHoldings(){
   <td class="${cls(h.todayPct)}">${esc(pct(h.todayPct,2))}</td><td>${esc(pct(h.alloc,1,false))}</td><td>${esc(pct(h.ter,2,false))}</td><td style="color:${GC[h.grp]}">${spark(h.trendV)}</td></tr>`).join('')||'<tr><td colspan="11" class="muted">No funds match.</td></tr>';
  const sv=rows.reduce((s,h)=>s+h.value,0),sg=rows.reduce((s,h)=>s+(ok(h.gainKr)?h.gainKr:0),0);
  $('#buyHint').hidden=MODE!=='feed';
+ $('#nnBtn').hidden=MODE!=='feed';
+ {const p=$('#holdCash');p.hidden=!ok(m.cash);if(ok(m.cash))p.innerHTML=`Cash at Nordnet: <b>${esc(money(m.cash))}</b>${m.nnCashDate&&ok(m.nnCash)&&Math.abs(m.nnCash-m.cash)<0.5?` <span class="muted">· from the import, ${esc(nnDay(m.nnCashDate))}</span>`:''}`}
  $('#holdTbl tfoot').innerHTML=`<tr><td>Total (${rows.length})</td><td>${esc(money(sv))}</td><td></td><td></td><td></td><td class="${cls(sg)}">${esc(money(sg,'NOK',true))}</td><td class="${cls(sg)}">${esc(pct(sg/(sv-sg)*100))}</td><td></td><td>${esc(pct(rows.reduce((s,h)=>s+(ok(h.alloc)?h.alloc:0),0),1,false))}</td><td></td><td></td></tr>`;
  document.querySelectorAll('#holdTbl th').forEach(th=>{if(th.dataset.k===st.sort)th.setAttribute('aria-sort',st.dir<0?'descending':'ascending');else th.removeAttribute('aria-sort')});
 }
@@ -1225,7 +1238,7 @@ let B=null;
 const bm=$('#buyModal'),bs=$('#buyScrim');
 function closeBuy(){bm.hidden=true;bs.classList.remove('on');const t=B&&B.from;B=null;BK=null;if(t)t.focus()}
 function openBuy(ticker,from,pre){const h=m.hold.find(x=>x.ticker===ticker);if(!h)return;
- const eur=h.cur==='E';B={h,from,side:'buy',step:'form',dep:true,depAmt:'',pen:true,penAmt:'',ccy:eur?'EUR':'NOK',units:'',price:eur&&ok(m.eurnok)?raw2(h.price/m.eurnok):raw2(h.price),rate:ok(m.eurnok)?String(m.eurnok).replace('.',','):'',fees:''};
+ const eur=h.cur==='E';B={h,from,side:'buy',step:'form',dep:depCol(h)!=='Innskudd Nordnet',depAmt:'',pen:true,penAmt:'',ccy:eur?'EUR':'NOK',units:'',price:eur&&ok(m.eurnok)?raw2(h.price/m.eurnok):raw2(h.price),rate:ok(m.eurnok)?String(m.eurnok).replace('.',','):'',fees:''};
  if(pre&&pre.units)B.units=String(pre.units).replace('.',',');
  bm.hidden=false;bs.classList.add('on');drawBuy();setTimeout(()=>$('#bUnits')?.focus(),50)}
 // buy: cost = units × price + fees, new GAV = (old units × GAV + units × price) ÷ new units – fees left out, like Nordnet
@@ -1259,7 +1272,7 @@ function drawBuy(){const h=B.h,b=$('#buyBody'),sell=B.side==='sell',verb=sell?'S
    <p class="small" id="bErr" role="alert" style="margin:10px 0 0"></p>
    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">${BASKET.length?'<button class="btn pri" type="button" id="bAdd">Add to list</button>':'<button class="btn pri" type="submit">Review</button><button class="btn" type="button" id="bAdd">Add to list</button>'}<button class="btn" type="button" id="bCancel">Cancel</button></div>
    ${BASKET.length?`<p class="small muted" style="margin:8px 0 0">${BASKET.length} already in your list. Money paid in is set once for the whole list.</p>`:''}</form>`;
-  seg($('#bSide'),['Buy','Sell'],verb,v=>{B.side=v.toLowerCase();B.dep=B.side==='buy';B.depAmt='';drawBuy();$('#bUnits')?.focus()});
+  seg($('#bSide'),['Buy','Sell'],verb,v=>{B.side=v.toLowerCase();B.dep=B.side==='buy'&&depCol(B.h)!=='Innskudd Nordnet';B.depAmt='';drawBuy();$('#bUnits')?.focus()});
   if(h.cur==='E')seg($('#bCcy'),['EUR','NOK'],B.ccy,v=>{B.price=v==='EUR'&&ok(m.eurnok)?raw2(pnum(B.price)/m.eurnok):v==='NOK'&&ok(m.eurnok)?raw2(pnum(B.price)*m.eurnok):B.price;B.ccy=v;drawBuy()});
   const prev=()=>{const c=calc();let html;
    if(c.tooMany)html=`<div style="grid-column:1/-1" class="msg-bad small">You only have ${esc(fu(h.shares))} units.</div>`;
@@ -1309,6 +1322,116 @@ function drawBuy(){const h=B.h,b=$('#buyBody'),sell=B.side==='sell',verb=sell?'S
 }
 $('#buyClose').onclick=closeBuy;bs.onclick=closeBuy;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!bm.hidden)closeBuy()});
+/* ---------- Import from Nordnet: the transactions CSV is read here on the phone; only what you tick goes to your sheet ---------- */
+// Nordnet ISIN -> ticker in the Homeassistant tab (other funds are matched by name)
+const NN_ISIN={NO0010337678:'DNBTEK',IE00BF4RFH31:'IUSN',IE00B4L5Y983:'EUNL',LU0274209237:'XMEU',LU1781541252:'LCUJ',IE00BKM4GZ66:'IS3N',
+ IE0006WW1TQ4:'EXUS',IE00BSPLC298:'ZPRX',IE00BSPLC413:'ZPRV',IE000BI8OT95:'MWRE',NO0012948878:'HEIHYR',NO0013479428:'LNDHYR',NO0010876469:'STRHYR',NO0013168773:'FNDFI'};
+const NN_SEND=['Id','Bokføringsdag','Handelsdag','Oppgjørsdag','Portefølje','Transaksjonstype','Verdipapir','ISIN','Antall','Kurs','Rente','Totale Avgifter','Valuta','Beløp','Kjøpsverdi','Resultat','Totalt antall','Saldo','Vekslingskurs','Transaksjonstekst','Makuleringsdato','Sluttseddelnummer','Verifikationsnummer','Kurtasje','Valutakurs'];
+const nnN=v=>{const t=String(v??'').replace(/[\s  ]/g,'').replace(/[−–]/g,'-').replace(',','.');const x=parseFloat(t);return Number.isFinite(x)?x:0};
+const nnDay=d=>{const p=String(d).slice(0,10).split('-');return p.length===3?`${+p[2]}.${+p[1]}.${p[0]}`:String(d)};
+const NN_MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+let NN=null;
+function nnDecode(buf){const b=new Uint8Array(buf);let t;
+ if(b[0]===0xFF&&b[1]===0xFE)t=new TextDecoder('utf-16le').decode(b);
+ else if(b[0]===0xFE&&b[1]===0xFF)t=new TextDecoder('utf-16be').decode(b);
+ else{t=new TextDecoder('utf-8').decode(b);if(t.slice(0,400).includes('\u0000'))t=new TextDecoder('utf-16le').decode(b)}
+ return t.replace(/^﻿/,'')}
+function nnParse(text){const lines=text.split(/\r?\n/).filter(l=>l.trim());if(lines.length<2)throw new Error('the file is empty');
+ const sep=lines[0].includes('\t')?'\t':lines[0].includes(';')?';':',';
+ const head=lines[0].split(sep).map(h=>h.trim().replace(/^"|"$/g,''));
+ const col={};head.forEach((h,i)=>{if(!(h in col))col[h]=i});   // "Valuta" comes several times – the first one is kept
+ for(const need of ['Id','Bokføringsdag','Transaksjonstype','Saldo','Portefølje'])if(!(need in col))throw new Error('this doesn’t look like Nordnet’s transactions file (no “'+need+'” column)');
+ return lines.slice(1).map(l=>{const c=l.split(sep).map(x=>x.trim().replace(/^"|"$/g,''));const o={};for(const k in col)o[k]=c[col[k]]??'';return o}).filter(o=>/^\d+$/.test(o.Id))}
+function nnAnalyse(rows){
+ const first=m.nnIds.size===0,fresh=rows.filter(r=>!m.nnIds.has(r.Id));
+ const ord=r=>r['Bokføringsdag']+'#'+String(r.Id).padStart(14,'0');
+ rows.sort((a,b)=>ord(a)<ord(b)?-1:1);fresh.sort((a,b)=>ord(a)<ord(b)?-1:1);
+ const tickOf=r=>{const t=NN_ISIN[r.ISIN];if(t&&m.hold.some(h=>h.ticker===t))return t;
+  const n=String(r.Verdipapir||'').toLowerCase();const h=m.hold.find(h=>h.name&&h.name.toLowerCase().split(/\s+/).every(w=>n.includes(w)));return h?h.ticker:null};
+ // units Nordnet has now, per fund (last "Totalt antall" per account), and cash per account (last "Saldo")
+ const lastU={},lastS={};
+ for(const r of rows){if(r.ISIN&&/^(KJØPT|SALG|BYTTE)/.test(r.Transaksjonstype))lastU[r['Portefølje']+'|'+r.ISIN]=r;lastS[r['Portefølje']]=r}
+ const units={};for(const k in lastU){const r=lastU[k],t=tickOf(r);if(t)units[t]=(units[t]||0)+nnN(r['Totalt antall'])}
+ const cash=Object.values(lastS).reduce((a,r)=>a+nnN(r.Saldo),0),cashDate=rows.reduce((a,r)=>r['Bokføringsdag']>a?r['Bokføringsdag']:a,'');
+ const neg=Object.values(lastS).filter(r=>nnN(r.Saldo)<-0.004).map(r=>({acc:r['Portefølje'],v:nnN(r.Saldo)}));
+ const same=t=>{const h=m.hold.find(x=>x.ticker===t);return h&&ok(units[t])&&Math.abs(h.shares-units[t])<0.01};
+ // trades
+ const trades=fresh.filter(r=>r.Transaksjonstype==='KJØPT'||r.Transaksjonstype==='SALG').map(r=>{const t=tickOf(r),h=t&&m.hold.find(x=>x.ticker===t);
+  const sell=r.Transaksjonstype==='SALG',u=Math.abs(nnN(r.Antall)),fx=nnN(r.Vekslingskurs)||1,amt=Math.abs(nnN(r['Beløp']));
+  const why=!h?'not in your sheet':first?'first import – already in your sheet':same(t)?'already in your sheet (units match Nordnet)':'';
+  return {r,t,h,sell,u,amt,gav:Math.round(u*nnN(r.Kurs)*fx*100)/100,why,on:!why}});
+ // a fund whose units differ: tick only the latest trades that make up the difference
+ for(const t of new Set(trades.filter(x=>!x.why).map(x=>x.t))){const list=trades.filter(x=>x.t===t&&!x.why),h=list[0].h,want=units[t]-h.shares;let acc=0,k=-1;
+  for(let i=list.length-1;i>=0;i--){acc+=list[i].sell?-list[i].u:list[i].u;if(Math.abs(acc-want)<0.01){k=i;break}}
+  list.forEach((x,i)=>{if(k<0){x.on=false;x.why='units don’t add up to Nordnet’s – check'}else if(i<k){x.on=false;x.why='older – already in your sheet'}})}
+ const switches=fresh.filter(r=>/^BYTTE/.test(r.Transaksjonstype));
+ // money from / back to the bank (internal moves between your accounts are left out)
+ let dep=fresh.filter(r=>(r.Transaksjonstype==='INNSKUDD'&&!/^internal/i.test(r.Transaksjonstekst))||(/^UTTAK/.test(r.Transaksjonstype)&&/^uttak til konto/i.test(r.Transaksjonstekst)))
+  .map(r=>{const out=/^UTTAK/.test(r.Transaksjonstype);return {r,out,amt:(out?-1:1)*Math.abs(nnN(r['Beløp'])),why:first?'first import – already counted':'',on:!first&&!out}});
+ // a withdrawal paid back in within 7 days is a round trip: neither is counted
+ const dd=s=>new Date(String(s).slice(0,10)+'T12:00:00').getTime();
+ for(const w of dep.filter(d=>d.out)){const back=dep.find(d=>!d.out&&!d.pair&&Math.abs(d.amt+w.amt)<0.01&&Math.abs(dd(d.r['Bokføringsdag'])-dd(w.r['Bokføringsdag']))<=7*864e5);
+  if(back){w.pair=back.pair=1;w.on=back.on=false;w.why=back.why='taken out and paid back in – not counted'}}
+ const other={};for(const r of fresh){const ty=r.Transaksjonstype;if(/^(KJØPT|SALG|BYTTE|INNSKUDD|UTTAK)/.test(ty))continue;(other[ty]=other[ty]||{n:0,v:0}).n++;other[ty].v+=nnN(r['Beløp'])}
+ const diff=m.hold.filter(h=>ok(units[h.ticker])&&Math.abs(h.shares-units[h.ticker])>=0.0005).map(h=>({h,nn:units[h.ticker]}));
+ return {rows,fresh,first,trades,switches,dep,other,cash:Math.round(cash*100)/100,cashDate,cashOn:true,neg,diff}}
+function nnOpen(){NN={step:'pick'};$('#nnModal').hidden=false;$('#nnScrim').classList.add('on');nnDraw()}
+function nnClose(){$('#nnModal').hidden=true;$('#nnScrim').classList.remove('on');NN=null;$('#nnFile').value=''}
+function nnDraw(){const b=$('#nnBody');
+ if(NN.step==='pick'){b.innerHTML=`<p class="small muted" style="margin:4px 0 0">Export the transactions file from Nordnet (all accounts, a period that reaches back to your last import – a longer period is fine, nothing is booked twice) and pick it here. It’s read on this phone – only what you tick is written to your sheet.</p>
+   <p class="small" id="nnErr" role="alert" style="margin:10px 0 0">${NN.err?esc(NN.err):''}</p>
+   <div style="display:flex;gap:10px;margin-top:14px"><button class="btn pri" type="button" id="nnPick">Choose file</button><button class="btn" type="button" id="nnCancel">Cancel</button></div>`;
+  $('#nnPick').onclick=()=>$('#nnFile').click();$('#nnCancel').onclick=nnClose;return}
+ const A=NN.a;
+ if(NN.step==='review'){const cur=new Date().getMonth();
+  if(A.first){A.trades.forEach(t=>t.on=false);A.dep.forEach(d=>d.on=false)}
+  const tr=A.first?'':A.trades.map((t,i)=>`<li><input type="checkbox" data-t="${i}" ${t.on?'checked':''} ${t.h?'':'disabled'} aria-label="Book this ${t.sell?'sale':'buy'}"><div><b>${t.sell?'Sold':'Bought'} ${esc(fu(t.u))} ${esc(t.h?t.h.name:t.r.Verdipapir)}</b><br><span class="small muted">${esc(nnDay(t.r['Handelsdag']||t.r['Bokføringsdag']))}${t.why?' · '+esc(t.why):''}</span></div><div class="r">${esc(money(t.amt))}</div></li>`).join('');
+  const dp=A.first?'':A.dep.map((d,i)=>`<li><input type="checkbox" data-d="${i}" ${d.on?'checked':''} aria-label="Count this"><div><b>${d.out?'Taken out to the bank':'Paid in from the bank'}</b><br><span class="small muted">${esc(nnDay(d.r['Bokføringsdag']))} · account …${esc(String(d.r['Portefølje']).slice(-3))}${d.why?' · '+esc(d.why):''}</span></div><div class="r ${d.out?'down':''}">${esc(money(d.amt,'NOK',true))}</div></li>`).join('');
+  const ot=A.first?'':Object.entries(A.other).map(([k,v])=>`<li><div>${esc(k.charAt(0)+k.slice(1).toLowerCase())} <span class="muted">× ${v.n}</span></div><div class="r">${esc(money(v.v,'NOK',true))}</div></li>`).join('');
+  b.innerHTML=`<p class="small muted" style="margin:4px 0 0">${A.rows.length} rows in the file, <b>${A.fresh.length} new</b> since the last import.${A.first?' This is the first import: everything up to now is taken as already in your sheet, so it’s only saved to the Nordnet_Transactions tab.':''}</p>
+   <div class="nnh">Cash</div>
+   <ul class="nnl"><li><input type="checkbox" id="nnCash" ${A.cashOn?'checked':''} aria-label="Save the cash"><div><b>Cash on all Nordnet accounts</b><br><span class="small muted">as of ${esc(nnDay(A.cashDate))} · goes to Current_Year “Cash”, ${NN_MON[cur]}${ok(m.cash)?` (now ${esc(money(m.cash))})`:''}</span></div><div class="r"><b>${esc(f2(A.cash))} kr</b></div></li></ul>
+   ${A.neg.length?`<p class="small msg-bad" style="margin:6px 0 0">${A.neg.map(n=>`Account …${esc(String(n.acc).slice(-3))} is at ${esc(f2(n.v))} kr – Nordnet charges interest on that.`).join(' ')}</p>`:''}
+   ${A.first?`<div class="nnh">History</div><p class="small muted" style="margin:6px 0 0">${A.trades.length} buys and sales and ${A.dep.length} payments in or out are in the file. They’re saved to the Nordnet_Transactions tab only – from the next import on, new ones show up here to book.</p>`:`<div class="nnh">Buys and sales</div>${tr?`<ul class="nnl">${tr}</ul>`:'<p class="small muted" style="margin:6px 0 0">No new buys or sales.</p>'}
+   ${A.switches.length?`<p class="small" style="margin:8px 0 0">Fund switch in the file (${A.switches.map(r=>esc(r.Verdipapir)).join(', ')}) – change those units in the sheet by hand.</p>`:''}
+   <div class="nnh">Money paid in (Innskudd Nordnet)</div>${dp?`<ul class="nnl">${dp}</ul><p class="small muted" style="margin:6px 0 0">Ticked amounts are added to Innskudd Nordnet for this quarter. Moves between your own accounts are left out.</p>`:'<p class="small muted" style="margin:6px 0 0">No new money in or out.</p>'}`}
+   ${ot?`<div class="nnh">Also in the file <span class="small muted" style="font-weight:400">(not written to the sheet)</span></div><ul class="nnl">${ot}</ul>`:''}
+   ${A.diff.length?`<div class="nnh">Units that differ</div><ul class="nnl">${A.diff.map(x=>`<li><div>${esc(x.h.name)}</div><div class="r small">sheet ${esc(fu(x.h.shares))} · Nordnet ${esc(fu(x.nn))}</div></li>`).join('')}</ul>`:''}
+   <p class="small" id="nnErr" role="alert" style="margin:10px 0 0"></p>
+   <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap"><button class="btn pri" type="button" id="nnGo">Save to sheet</button><button class="btn" type="button" id="nnCancel">Cancel</button></div>`;
+  b.querySelectorAll('[data-t]').forEach(x=>x.onchange=()=>{A.trades[+x.dataset.t].on=x.checked});
+  b.querySelectorAll('[data-d]').forEach(x=>x.onchange=()=>{A.dep[+x.dataset.d].on=x.checked});
+  $('#nnCash').onchange=e=>{A.cashOn=e.target.checked};$('#nnCancel').onclick=nnClose;
+  $('#nnGo').onclick=async()=>{const g=$('#nnGo');g.disabled=true;g.textContent='Saving…';
+   const req={action:'nordnet',
+    trades:A.trades.filter(t=>t.on&&t.h).map(t=>({action:t.sell?'sell':'buy',ticker:t.t,units:t.u,amountNOK:t.amt,gavNOK:t.gav})),
+    deposits:A.dep.filter(d=>d.on).map(d=>({amount:d.amt})),
+    cash:A.cashOn?{amount:A.cash,date:A.cashDate}:null,
+    rows:A.fresh.map(r=>Object.fromEntries(NN_SEND.map(k=>[k,r[k]??''])))};
+   try{NN.res=await postFeed(req);NN.step='done';nnDraw();fetchFeed(true)}
+   catch(x){g.disabled=false;g.textContent='Save to sheet';$('#nnErr').className='small msg-bad';$('#nnErr').textContent='Not saved: '+x.message}};
+  return}
+ const s=NN.res.summary,logged=s.trades.length||s.deposits.length||s.cash;
+ b.innerHTML=`<p style="margin:4px 0 0">Saved to your sheet.</p>
+  <ul class="nnl">${s.trades.map(t=>`<li><div>${t.side==='sell'?'Sold':'Bought'} ${esc(fu(t.units))} ${esc(t.fund)}</div><div class="r small">units now ${esc(fu(t.newShares))}</div></li>`).join('')}
+  ${s.deposits.map(d=>`<li><div>Innskudd Nordnet this quarter</div><div class="r small">${esc(money(d.before))} → ${esc(money(d.after))}</div></li>`).join('')}
+  ${s.cash?`<li><div>Cash (${esc(s.cash.cell)})</div><div class="r small">${ok(s.cash.before)?esc(f2(s.cash.before))+' → ':''}${esc(f2(s.cash.amount))} kr</div></li>`:''}
+  <li><div>Rows added to Nordnet_Transactions</div><div class="r small">${s.newRows}</div></li></ul>
+  <p class="small" id="nnErr" role="status" style="margin:10px 0 0"></p>
+  <div style="display:flex;gap:10px;margin-top:14px"><button class="btn pri" type="button" id="nnDone">Done</button>${logged?'<button class="btn" type="button" id="nnUndo">Undo import</button>':''}</div>`;
+ $('#nnDone').onclick=nnClose;
+ if($('#nnUndo'))$('#nnUndo').onclick=async()=>{const u=$('#nnUndo');u.disabled=true;u.textContent='Undoing…';
+  try{await postFeed({action:'undo'});$('#nnErr').className='small msg-ok';$('#nnErr').textContent='Undone. Your sheet is back to how it was.';u.textContent='Undone';fetchFeed(true)}
+  catch(x){u.disabled=false;u.textContent='Undo import';$('#nnErr').className='small msg-bad';$('#nnErr').textContent='Couldn’t undo: '+x.message}};
+}
+$('#nnBtn').onclick=nnOpen;$('#nnClose').onclick=nnClose;$('#nnScrim').onclick=nnClose;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#nnModal').hidden)nnClose()});
+$('#nnFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;if(!NN)NN={step:'pick'};
+ try{if(f.size>8e6)throw new Error('the file is too big');const rows=nnParse(nnDecode(await f.arrayBuffer()));if(!rows.length)throw new Error('no transactions in the file');
+  NN.a=nnAnalyse(rows);NN.step='review';NN.err=''}
+ catch(x){NN.step='pick';NN.err='Couldn’t read the file: '+x.message}
+ $('#nnFile').value='';nnDraw()};
+
 /* ---------- trade list: collect several buys/sells, review once, send together ---------- */
 let BASKET=[];
 const bkTotal=()=>BASKET.reduce((a,t)=>a+(t.side==='sell'?-t.amt:t.amt),0);
@@ -1320,7 +1443,7 @@ function addToBasket(){const h=B.h,c=calc();if(!c.valid)return false;
  renderBasket();return true}
 let BK=null; // list review state
 function openBasket(){if(!BASKET.length)return;const cols=[...new Set(BASKET.map(t=>t.col).filter(Boolean))];
- BK={step:'list',dep:Object.fromEntries(cols.map(col=>{const buys=BASKET.filter(t=>t.col===col&&t.side==='buy').reduce((a,t)=>a+t.amt,0);return [col,{on:buys>0,amt:''}]})),plan:null,res:null};
+ BK={step:'list',dep:Object.fromEntries(cols.map(col=>{const buys=BASKET.filter(t=>t.col===col&&t.side==='buy').reduce((a,t)=>a+t.amt,0);return [col,{on:buys>0&&col!=='Innskudd Nordnet',amt:''}]})),plan:null,res:null};
  B=null;bm.hidden=false;bs.classList.add('on');drawBasket()}
 function bkDefault(col){return Math.round(BASKET.filter(t=>t.col===col&&t.side==='buy').reduce((a,t)=>a+t.amt,0))}
 function bkDeposits(){return Object.entries(BK.dep).filter(([,d])=>d.on).map(([col,d])=>{const v=pnum(d.amt);return {column:col,amount:ok(v)&&v!==0?v:bkDefault(col)}}).filter(d=>d.amount)}

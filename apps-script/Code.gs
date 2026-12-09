@@ -37,7 +37,8 @@ const RANGES = {
   xc: 'Regions!A1:Z400',
   xi: 'Industries!A1:Z200',
   re: "'Recurring Expenses'!A1:L40",
-  tax: 'TaxTable!A1:B2000'
+  tax: 'TaxTable!A1:B2000',
+  nnx: 'Nordnet_Transactions!A1:A5000'
 };
 const YEAR_TAB = /^\s*\d{4}\s*$/;   // "2025", "2026", "2027", ...
 const CACHE_SECONDS = 60;
@@ -63,6 +64,8 @@ function doGet(e) {
     if (/^Historical_/.test(name)) data['H:' + name] = trim_(sh.getRange('A1:Z200').getDisplayValues());
   });
 
+  try { data.nncash = [[PropertiesService.getScriptProperties().getProperty('NN_CASH') || '', PropertiesService.getScriptProperties().getProperty('NN_CASH_DATE') || '']]; } catch (err) {}
+
   const body = JSON.stringify({ ok: true, updated: new Date().toISOString(), data: data });
   try { if (body.length < 95000) cache.put('payload', body, CACHE_SECONDS); } catch (err) {}
   return ContentService.createTextOutput(body).setMimeType(ContentService.MimeType.JSON);
@@ -80,6 +83,7 @@ function doPost(e) {
     if (req.action === 'buy' || req.action === 'sell') return json_(trade_(req));
     if (req.action === 'batch') return json_(batch_(req));
     if (req.action === 'undo') return json_(undo_());
+    if (req.action === 'nordnet') return json_(nordnet_(req));
     if (req.action === 'budget') return json_(budget_(req));
     if (req.action === 'budgetRow') return json_(budgetRow_(req));
     return json_({ ok: false, error: 'unknown action' });
@@ -225,6 +229,83 @@ function batch_(req) {
   return { ok: true, summary: summary, changes: pd.changes };
 }
 
+/* Import from Nordnet (the app reads the transactions CSV on the phone and sends only this):
+ *   trades:   [{ action, ticker, units, amountNOK, gavNOK }]  – booked like a buy/sell list (no money paid in per buy)
+ *   deposits: [{ amount }]  – money from the bank (+) or back to the bank (−), added to Innskudd Nordnet, this quarter
+ *   cash:     { amount, date } – cash on all Nordnet accounts -> Current_Year "Cash" row, this month (and the later months)
+ *   rows:     the CSV rows (header names -> values); new Ids are appended to the Nordnet_Transactions tab */
+const NN_TAB = 'Nordnet_Transactions';
+const NN_COLS = ['Id', 'Bokføringsdag', 'Handelsdag', 'Oppgjørsdag', 'Portefølje', 'Transaksjonstype', 'Verdipapir', 'ISIN',
+  'Antall', 'Kurs', 'Rente', 'Totale Avgifter', 'Valuta', 'Beløp', 'Kjøpsverdi', 'Resultat', 'Totalt antall', 'Saldo',
+  'Vekslingskurs', 'Transaksjonstekst', 'Makuleringsdato', 'Sluttseddelnummer', 'Verifikationsnummer', 'Kurtasje', 'Valutakurs', 'Imported'];
+function nordnet_(req) {
+  const trades = Array.isArray(req.trades) ? req.trades : [], rows = Array.isArray(req.rows) ? req.rows : [];
+  if (trades.length > 60) throw new Error('too many trades at once');
+  if (rows.length > 5000) throw new Error('file too big');
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), pd = new Pending_(ss);
+  const results = trades.map(function (t, i) {
+    try { return tradeStep_(pd, t); } catch (err) { throw new Error((t.ticker || 'trade ' + (i + 1)) + ': ' + (err && err.message || err)); }
+  });
+  const dep = (req.deposits || []).reduce(function (a, d) { return a + (Number(d.amount) || 0); }, 0);
+  const deposits = Math.abs(dep) > 0.004 ? [depositStep_(pd, 'Innskudd Nordnet', Math.round(dep * 100) / 100)] : [];
+  let cash = null;
+  if (req.cash && isFinite(Number(req.cash.amount))) cash = cashStep_(pd, Math.round(Number(req.cash.amount) * 100) / 100);
+
+  // which rows are new
+  let tx = ss.getSheetByName(NN_TAB);
+  const have = {};
+  if (tx && tx.getLastRow() > 1) tx.getRange(2, 1, tx.getLastRow() - 1, 1).getDisplayValues().forEach(function (r) { have[String(r[0]).trim()] = 1; });
+  const stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm');
+  const add = [];
+  rows.forEach(function (r) {
+    const id = String(r && r.Id || '').trim();
+    if (!/^\d+$/.test(id) || have[id]) return;
+    have[id] = 1;
+    add.push(NN_COLS.map(function (c) { return c === 'Imported' ? stamp : String(r[c] == null ? '' : r[c]).slice(0, 300); }));
+  });
+  const summary = { trades: results, deposits: deposits, cash: cash, newRows: add.length };
+  if (req.dryRun) return { ok: true, dryRun: true, summary: summary, changes: pd.changes };
+
+  pd.changes.forEach(function (ch) {
+    const cell = ss.getSheetByName(ch.sheet).getRange(ch.a1);
+    if (typeof ch.after === 'number') cell.setValue(ch.after); else cell.setFormula(ch.after);
+  });
+  if (add.length) {
+    if (!tx) { tx = ss.insertSheet(NN_TAB); tx.getRange(1, 1, 1, NN_COLS.length).setValues([NN_COLS]).setFontWeight('bold'); tx.setFrozenRows(1); }
+    add.sort(function (a, b) { return a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : Number(a[0]) - Number(b[0]); });
+    const r0 = tx.getLastRow() + 1, rg = tx.getRange(r0, 1, add.length, NN_COLS.length);
+    rg.setNumberFormat('@'); rg.setValues(add);
+  }
+  if (cash) {
+    const pr = PropertiesService.getScriptProperties();
+    pr.setProperty('NN_CASH', String(cash.amount)); pr.setProperty('NN_CASH_DATE', String(req.cash.date || ''));
+  }
+  SpreadsheetApp.flush();
+  if (results.length || deposits.length || cash)
+    log_(ss, 'nordnet', summary, pd.changes, add.map(function (r) { return r[0]; }).join(','));
+  CacheService.getScriptCache().remove('payload');
+  return { ok: true, summary: summary, changes: pd.changes };
+}
+
+// Current_Year "Cash" row: this month's IFERROR((927), O41) -> IFERROR((368.05), O41), and the same for the later months
+function cashStep_(pd, amount) {
+  const cy = pd.ss.getSheetByName('Current_Year');
+  const names = cy.getRange(1, 1, Math.min(cy.getLastRow(), 400), 1).getValues();
+  let row = -1;
+  for (let i = 0; i < names.length; i++) if (String(names[i][0]).trim().toLowerCase() === 'cash') { row = i + 1; break; }
+  if (row < 0) throw new Error('no "Cash" row in Current_Year');
+  const month = new Date().getMonth() + 1, col = 3 + month, expr = num_(amount);
+  let before = null, changed = 0;
+  for (let c = col; c <= 15; c++) {
+    const cell = cy.getRange(row, c), a1 = cell.getA1Notation(), f = pd.formula(cell), old = shareExpr_(f, a1);
+    if (old === null) { if (c === col) throw new Error('the cash cell ' + a1 + ' is not in the usual IFERROR((…), ' + a1 + ') form'); continue; }
+    if (c === col) before = Number(old);
+    const after = setShareExpr_(f, a1, expr);
+    if (after !== f) { pd.set(cell, f, after, 'Cash at Nordnet' + (c === col ? ' · this month' : ' · later month')); changed++; }
+  }
+  return { amount: amount, before: before, cell: cy.getRange(row, col).getA1Notation() };
+}
+
 /* What a buy or sale changes, exactly like doing it by hand:
  *   - Current_Year, share row of the fund, this month's cell: IFERROR((145), N81) -> IFERROR((148), N81)
  *   - the later months of that row get the same new count
@@ -283,7 +364,7 @@ function undo_() {
   if (!log || log.getLastRow() < 2) throw new Error('nothing to undo');
   const rows = log.getRange(2, 1, log.getLastRow() - 1, 9).getValues();
   let i = rows.length - 1;
-  while (i >= 0 && (['buy', 'sell', 'batch'].indexOf(rows[i][1]) < 0 || rows[i][8])) i--;
+  while (i >= 0 && (['buy', 'sell', 'batch', 'nordnet'].indexOf(rows[i][1]) < 0 || rows[i][8])) i--;
   if (i < 0) throw new Error('nothing to undo');
   const changes = JSON.parse(rows[i][7]), first = {}, last = {}, order = [];
   changes.forEach(function (ch) { const k = ch.sheet + '!' + ch.a1; if (!(k in first)) { first[k] = ch; order.push(k); } last[k] = ch; });
@@ -298,6 +379,14 @@ function undo_() {
     const ch = first[k], cell = ss.getSheetByName(ch.sheet).getRange(ch.a1);
     if (typeof ch.before === 'number') cell.setValue(ch.before); else cell.setFormula(ch.before);
   });
+  if (rows[i][1] === 'nordnet') {   // take the imported rows out again, so a new import offers them again
+    const ids = {}; String(log.getRange(i + 2, 11).getValue() || '').split(',').forEach(function (x) { if (x) ids[x] = 1; });
+    const tx = ss.getSheetByName(NN_TAB);
+    if (tx && tx.getLastRow() > 1) {
+      const col = tx.getRange(2, 1, tx.getLastRow() - 1, 1).getDisplayValues();
+      for (let r = col.length - 1; r >= 0; r--) if (ids[String(col[r][0]).trim()]) tx.deleteRow(r + 2);
+    }
+  }
   SpreadsheetApp.flush();
   log.getRange(i + 2, 9).setValue('undone ' + new Date().toISOString());
   CacheService.getScriptCache().remove('payload');
@@ -427,7 +516,7 @@ function shareExpr_(f, a1) { const m = f ? f.match(shareRe_(a1)) : null; return 
 function setShareExpr_(f, a1, expr) { return f.replace(shareRe_(a1), function (all, inner) { return all.replace('((' + inner + ')', '((' + expr + ')'); }); }
 function num_(x) { return String(Math.round(x * 1e6) / 1e6); }
 
-function log_(ss, action, s, changes) {
+function log_(ss, action, s, changes, ids) {
   let log = ss.getSheetByName('App_Log');
   if (!log) {
     log = ss.insertSheet('App_Log');
@@ -439,7 +528,7 @@ function log_(ss, action, s, changes) {
   log.appendRow([new Date(), action,
     one ? one.fund + ' (' + one.ticker + ')' : t.length + ' trades: ' + t.map(function (x) { return (x.side === 'sell' ? '−' : '+') + x.ticker; }).join(', '),
     one ? one.units : '', t.reduce(function (a, x) { return a + x.amountNOK; }, 0) || '',
-    one ? one.newShares : '', one ? one.newGav : '', JSON.stringify(changes), '', real ? Math.round(real * 100) / 100 : '']);
+    one ? one.newShares : '', one ? one.newGav : '', JSON.stringify(changes), '', real ? Math.round(real * 100) / 100 : '', ids || '']);
 }
 
 /* ------------------------------------------------------------------ *

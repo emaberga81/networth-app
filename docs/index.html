@@ -1379,16 +1379,17 @@ function nnAnalyse(rows){
   const n=String(r.Verdipapir||'').toLowerCase();const h=m.hold.find(h=>h.name&&h.name.toLowerCase().split(/\s+/).every(w=>n.includes(w)));return h?h.ticker:null};
  // units Nordnet has now, per fund (last "Totalt antall" per account), and cash per account (last "Saldo")
  const lastU={},lastS={};
- for(const r of rows){if(r.ISIN&&/^(KJØPT|SALG|BYTTE)/.test(r.Transaksjonstype))lastU[r['Portefølje']+'|'+r.ISIN]=r;lastS[r['Portefølje']]=r}
- const units={};for(const k in lastU){const r=lastU[k],t=tickOf(r);if(t)units[t]=(units[t]||0)+nnN(r['Totalt antall'])}
+ const reU={};   // reinvested dividends don't carry "Totalt antall" – add their units on top
+ for(const r of rows){const k=r['Portefølje']+'|'+r.ISIN;if(r.ISIN&&/^(KJØPT|SALG|BYTTE)/.test(r.Transaksjonstype)){lastU[k]=r;reU[k]=0}else if(r.ISIN&&r.Transaksjonstype==='REINVESTERT UTBYTTE')reU[k]=(reU[k]||0)+Math.abs(nnN(r.Antall));lastS[r['Portefølje']]=r}
+ const units={};for(const k in lastU){const r=lastU[k],t=tickOf(r);if(t)units[t]=(units[t]||0)+nnN(r['Totalt antall'])+(reU[k]||0)}
  const cash=Object.values(lastS).reduce((a,r)=>a+nnN(r.Saldo),0),cashDate=rows.reduce((a,r)=>r['Bokføringsdag']>a?r['Bokføringsdag']:a,'');
  const neg=Object.values(lastS).filter(r=>nnN(r.Saldo)<-0.004).map(r=>({acc:r['Portefølje'],v:nnN(r.Saldo)}));
  const same=t=>{const h=m.hold.find(x=>x.ticker===t);return h&&ok(units[t])&&Math.abs(h.shares-units[t])<0.01};
  // trades
- const trades=fresh.filter(r=>r.Transaksjonstype==='KJØPT'||r.Transaksjonstype==='SALG').map(r=>{const t=tickOf(r),h=t&&m.hold.find(x=>x.ticker===t);
-  const sell=r.Transaksjonstype==='SALG',u=Math.abs(nnN(r.Antall)),fx=nnN(r.Vekslingskurs)||1,amt=Math.abs(nnN(r['Beløp']));
+ const trades=fresh.filter(r=>/^(KJØPT|SALG|REINVESTERT UTBYTTE)$/.test(r.Transaksjonstype)&&r.ISIN).map(r=>{const t=tickOf(r),h=t&&m.hold.find(x=>x.ticker===t);
+  const sell=r.Transaksjonstype==='SALG',re=r.Transaksjonstype==='REINVESTERT UTBYTTE',u=Math.abs(nnN(r.Antall)),fx=nnN(r.Vekslingskurs)||1,amt=Math.abs(nnN(r['Beløp']));
   const why=!h?'not in your sheet':first?'first import – already in your sheet':same(t)?'already in your sheet (units match Nordnet)':'';
-  return {r,t,h,sell,u,amt,gav:Math.round(u*nnN(r.Kurs)*fx*100)/100,why,on:!why}});
+  return {r,t,h,sell,re,u,amt,gav:re?amt:Math.round(u*nnN(r.Kurs)*fx*100)/100,why,on:!why}});
  // a fund whose units differ: tick only the latest trades that make up the difference
  for(const t of new Set(trades.filter(x=>!x.why).map(x=>x.t))){const list=trades.filter(x=>x.t===t&&!x.why),h=list[0].h,want=units[t]-h.shares;let acc=0,k=-1;
   for(let i=list.length-1;i>=0;i--){acc+=list[i].sell?-list[i].u:list[i].u;if(Math.abs(acc-want)<0.01){k=i;break}}
@@ -1414,7 +1415,7 @@ function nnDraw(){const b=$('#nnBody');
  const A=NN.a;
  if(NN.step==='review'){const cur=new Date().getMonth();
   if(A.first){A.trades.forEach(t=>t.on=false);A.dep.forEach(d=>d.on=false)}
-  const tr=A.first?'':A.trades.map((t,i)=>`<li><input type="checkbox" data-t="${i}" ${t.on?'checked':''} ${t.h?'':'disabled'} aria-label="Book this ${t.sell?'sale':'buy'}"><div><b>${t.sell?'Sold':'Bought'} ${esc(fu(t.u))} ${esc(t.h?t.h.name:t.r.Verdipapir)}</b><br><span class="small muted">${esc(nnDay(t.r['Handelsdag']||t.r['Bokføringsdag']))}${t.why?' · '+esc(t.why):''}</span></div><div class="r">${esc(money(t.amt))}</div></li>`).join('');
+  const tr=A.first?'':A.trades.map((t,i)=>`<li><input type="checkbox" data-t="${i}" ${t.on?'checked':''} ${t.h?'':'disabled'} aria-label="Book this ${t.sell?'sale':'buy'}"><div><b>${t.re?'Dividend reinvested:':t.sell?'Sold':'Bought'} ${esc(fu(t.u))} ${esc(t.h?t.h.name:t.r.Verdipapir)}</b><br><span class="small muted">${esc(nnDay(t.r['Handelsdag']||t.r['Bokføringsdag']))}${t.why?' · '+esc(t.why):''}</span></div><div class="r">${esc(money(t.amt))}</div></li>`).join('');
   const dp=A.first?'':A.dep.map((d,i)=>`<li><input type="checkbox" data-d="${i}" ${d.on?'checked':''} aria-label="Count this"><div><b>${d.out?'Taken out to the bank':'Paid in from the bank'}</b><br><span class="small muted">${esc(nnDay(d.r['Bokføringsdag']))} · account …${esc(String(d.r['Portefølje']).slice(-3))}${d.why?' · '+esc(d.why):''}</span></div><div class="r ${d.out?'down':''}">${esc(money(d.amt,'NOK',true))}</div></li>`).join('');
   const ot=A.first?'':Object.entries(A.other).map(([k,v])=>`<li><div>${esc(k.charAt(0)+k.slice(1).toLowerCase())} <span class="muted">× ${v.n}</span></div><div class="r">${esc(money(v.v,'NOK',true))}</div></li>`).join('');
   b.innerHTML=`<p class="small muted" style="margin:4px 0 0">${A.rows.length} rows in the file, <b>${A.fresh.length} new</b> since the last import.${A.first?' This is the first import: everything up to now is taken as already in your sheet, so it’s only saved to the Nordnet_Transactions tab.':''}</p>
@@ -1475,8 +1476,8 @@ function nnStats(inp){if(NNX.st&&NNX.st.inp===inp&&NNX.st.hold===m.hold)return N
  // fund mergers / switches: old ISIN -> new ISIN (same day, same account)
  const alias={};for(const o of tx.filter(t=>t.ty==='BYTTE UTTAK VP')){const n=tx.find(t=>t.ty==='BYTTE INNLEGG VP'&&t.d===o.d&&t.acc===o.acc);if(n&&n.isin!==o.isin)alias[o.isin]=n.isin}
  const root=i=>{let k=0;while(alias[i]&&k++<10)i=alias[i];return i};
- const lastU={},lastS={};for(const t of tx){if(t.isin&&/^(KJØPT|SALG|BYTTE)/.test(t.ty))lastU[t.acc+'|'+t.isin]=t;lastS[t.acc]=t}
- const units={};for(const k in lastU){const t=lastU[k],tk=nnTick(t.isin,t.name);if(tk)units[tk]=(units[tk]||0)+t.tot}
+ const lastU={},lastS={},reU={};for(const t of tx){const k=t.acc+'|'+t.isin;if(t.isin&&/^(KJØPT|SALG|BYTTE)/.test(t.ty)){lastU[k]=t;reU[k]=0}else if(t.isin&&t.ty==='REINVESTERT UTBYTTE')reU[k]=(reU[k]||0)+Math.abs(t.u);lastS[t.acc]=t}
+ const units={};for(const k in lastU){const t=lastU[k],tk=nnTick(t.isin,t.name);if(tk)units[tk]=(units[tk]||0)+t.tot+(reU[k]||0)}
  const accs=Object.values(lastS).map(t=>({acc:t.acc,v:t.saldo,d:t.d})),cash=accs.reduce((a,x)=>a+x.v,0);
  const held=m.hold.filter(h=>units[h.ticker]>0.0001),value=held.reduce((a,h)=>a+h.value,0)+cash;
  const today=new Date(),T=today.getTime();

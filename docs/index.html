@@ -23,7 +23,7 @@
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
 h1,h2,h3{font-weight:800;line-height:1.05;margin:0;text-wrap:balance}
-h1{font-size:clamp(30px,4.4vw,48px)}h1.pt{margin:0 0 4px;padding-right:52px}h2{font-size:clamp(24px,3vw,34px)}h3{font-size:18px;font-weight:600}
+h1{font-size:clamp(30px,4.4vw,48px)}h1.pt{margin:0 0 4px}h2{font-size:clamp(24px,3vw,34px)}h3{font-size:18px;font-weight:600}
 .band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
 .fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
@@ -293,9 +293,9 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 </section>
 
 <section id="holdings" class="band"><div class="wrap">
- <h1 class="pt">Holdings</h1><div class="big" id="holdTitle">–</div><div class="chg" id="holdGain"></div><p id="holdSub" class="small muted" style="margin:6px 0 0"></p>
+ <div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h1 class="pt">Holdings</h1><button class="mbtn" type="button" id="nnBtn" hidden aria-label="Import from Nordnet" title="Import from Nordnet" style="color:var(--up)"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/><path d="M8 11h8v7H8zM8 15h8M11 11v7"/></svg></button></div><div class="big" id="holdTitle">–</div><div class="chg" id="holdGain"></div><p id="holdSub" class="small muted" style="margin:6px 0 0"></p>
  <p id="holdCash" class="small" style="margin:4px 0 0" hidden></p>
- <div class="tools"><input type="search" id="q" placeholder="Search fund or ticker" aria-label="Search holdings"><span class="small muted" id="buyHint" hidden>Tap a fund to buy or sell</span><button class="btn" type="button" id="nnBtn" hidden>Import from Nordnet</button><input type="file" id="nnFile" accept=".csv,.txt,text/csv,text/plain,text/tab-separated-values" hidden></div>
+ <div class="tools"><input type="search" id="q" placeholder="Search fund or ticker" aria-label="Search holdings"><input type="file" id="nnFile" accept=".csv,.txt,text/csv,text/plain,text/tab-separated-values" hidden></div>
  <div class="glegend" id="holdLegend" role="group" aria-label="Filter by group"></div>
  <div class="scroll hscroll" id="holdScroll"><table id="holdTbl"><thead><tr>
   <th data-k="name">Fund</th><th data-k="value" aria-sort="descending">Value</th><th data-k="price">Price</th><th data-k="shares">Units</th><th data-k="gav">Avg cost</th><th data-k="gainKr">Gain</th><th data-k="gainPct">Gain %</th><th data-k="todayPct">Today</th><th data-k="alloc">Weight</th><th data-k="ter">TER</th><th data-k="trend">This year</th>
@@ -747,7 +747,6 @@ function renderHoldings(){
   <td>${esc(ok(h.gav)?NB(h.gav,2,2):'–')}</td><td class="${cls(h.gainKr)}">${esc(money(h.gainKr,'NOK',true))}</td><td class="${cls(h.gainPct)}">${esc(pct(h.gainPct))}</td>
   <td class="${cls(h.todayPct)}">${esc(pct(h.todayPct,2))}</td><td>${esc(pct(h.alloc,1,false))}</td><td>${esc(pct(h.ter,2,false))}</td><td style="color:${GC[h.grp]}">${spark(h.trendV)}</td></tr>`).join('')||'<tr><td colspan="11" class="muted">No funds match.</td></tr>';
  const sv=rows.reduce((s,h)=>s+h.value,0),sg=rows.reduce((s,h)=>s+(ok(h.gainKr)?h.gainKr:0),0);
- $('#buyHint').hidden=MODE!=='feed';
  $('#nnBtn').hidden=MODE!=='feed';
  {const p=$('#holdCash');p.hidden=!ok(m.cash);if(ok(m.cash))p.innerHTML=`Cash at Nordnet: <b>${esc(money(m.cash))}</b>${m.nnCashDate&&ok(m.nnCash)&&Math.abs(m.nnCash-m.cash)<0.5?` <span class="muted">· from the import, ${esc(nnDay(m.nnCashDate))}</span>`:''}`}
  $('#holdTbl tfoot').innerHTML=`<tr><td>Total (${rows.length})</td><td>${esc(money(sv))}</td><td></td><td></td><td></td><td class="${cls(sg)}">${esc(money(sg,'NOK',true))}</td><td class="${cls(sg)}">${esc(pct(sg/(sv-sg)*100))}</td><td></td><td>${esc(pct(rows.reduce((s,h)=>s+(ok(h.alloc)?h.alloc:0),0),1,false))}</td><td></td><td></td></tr>`;

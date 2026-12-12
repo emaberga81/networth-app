@@ -35,8 +35,10 @@ pre,.scroll{overflow-x:auto}
 .top .wrap{display:flex;gap:10px;align-items:center;padding:8px max(5vw,16px)}
 .top .sp{flex:1}
 .top .privBtn{flex:none}
-body[data-pg=holdings]{background:light-dark(#eef0f3,#05070a)}
-.hcard{background:var(--bg);border-radius:18px;padding:16px clamp(14px,2.4vw,24px);margin-top:14px;box-shadow:0 1px 3px rgba(0,0,0,.06);border:1px solid light-dark(transparent,var(--rule))}
+body{background:light-dark(#eef0f3,#05070a)}
+.card,.hcard{background:var(--bg);border-radius:18px;padding:clamp(16px,2vw,24px) clamp(14px,2.4vw,24px);box-shadow:0 1px 3px rgba(0,0,0,.06);border:1px solid light-dark(transparent,var(--rule));--gapc:var(--bg)}
+.hcard{margin-top:14px}.wrap.hcard{margin-left:auto;margin-right:auto}
+.hcard>h3:first-child,.hcard>.kpis:first-child{margin-top:0!important}
 .hcard #holdTbl{margin-top:4px}
 .fsearch{position:fixed;z-index:6;left:max(14px,calc(50% - 300px));right:max(14px,calc(50% - 300px));bottom:calc(70px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;height:48px;padding:0 16px;border-radius:999px;background:var(--bg);border:1px solid var(--rule);box-shadow:0 4px 18px rgba(0,0,0,.12);color:var(--ink2)}
 .fsearch input#q{flex:1;min-width:0;width:auto;max-width:none;border:0;border-radius:0;background:transparent;box-shadow:none;font:inherit;font-size:16px;color:var(--ink);outline:0;padding:0;margin:0;height:100%;min-height:0}
@@ -95,7 +97,7 @@ section[hidden]{display:none}
 .tip.on{opacity:1}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,3vw,44px)}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,40px)}
-.card{background:var(--panel);border-radius:14px;padding:clamp(16px,2vw,24px)}
+
 .br{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 7.4em;gap:10px;align-items:center;padding:6px 0;font-size:15px}
 .br .bt{height:12px;background:var(--grid);border-radius:6px;position:relative;overflow:visible}
 .br .bt i{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
@@ -170,7 +172,7 @@ body.locked{overflow:hidden}body.locked>nav,body.locked>header,body.locked>main>
 .bprev{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px;padding:14px;border-radius:12px;background:var(--panel)}.bprev b{display:block;font-size:17px;white-space:normal;overflow-wrap:anywhere}.bprev>div{min-width:0}
 @media (max-width:560px){.bprev[style*="repeat(2"]{grid-template-columns:1fr!important}.bprev{grid-template-columns:repeat(2,minmax(0,1fr))}}.bprev span{font-size:12px;color:var(--ink2)}
 .nnl{list-style:none;margin:8px 0 0;padding:0;font-size:14px}.nnl li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--rule)}.nnl li>div{flex:1;min-width:0}.nnl input{width:20px;height:20px;margin-top:2px;flex:none}.nnl .r{text-align:right;white-space:nowrap}.nnl .off{color:var(--ink2)}
-.nnw{padding:14px 16px;border-radius:14px;background:var(--panel);border-left:4px solid var(--warn,#d98a00);max-width:760px}.nnw ul{margin:6px 0 0;padding-left:18px;font-size:15px}.nnw li{margin:3px 0}
+.nnw{padding:14px 16px;border-radius:14px;background:var(--bg);box-shadow:0 1px 3px rgba(0,0,0,.06);border-left:4px solid var(--warn,#d98a00);max-width:760px}.nnw ul{margin:6px 0 0;padding-left:18px;font-size:15px}.nnw li{margin:3px 0}
 table.nnt{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}table.nnt th{font-size:12px;color:var(--ink2);font-weight:600;text-align:right;padding:8px 6px;border-bottom:1px solid var(--rule);white-space:nowrap}table.nnt td{text-align:right;padding:9px 6px;border-bottom:1px solid var(--rule);white-space:nowrap}table.nnt td:first-child{white-space:normal}table.nnt tfoot td{border-bottom:0;font-weight:600}
 .nnh{font-size:15px;font-weight:700;margin:18px 0 0}
 .chg-list{list-style:none;margin:10px 0 0;padding:0;font-size:14px}.chg-list li{padding:8px 0;border-bottom:1px solid var(--rule)}.chg-list code{font-size:13px;overflow-wrap:anywhere}
@@ -254,10 +256,10 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 </aside>
 
 <main>
-<section id="overview" class="band"><div class="wrap hero">
+<section id="overview" class="band"><div class="wrap"><h1 id="heroTitle" class="pt">Net worth</h1></div>
+<div class="wrap hero hcard">
  <div class="ha">
-  <h1 id="heroTitle">Net worth</h1>
-  <div class="seg" role="group" aria-label="Currency" id="curSeg" style="margin:14px 0 6px"></div>
+  <div class="seg" role="group" aria-label="Currency" id="curSeg" style="margin:0 0 6px"></div>
   <div class="big" id="heroValue">–</div>
   <div class="chg" id="heroChg"></div>
  </div>
@@ -273,16 +275,16 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
   <p class="small muted" id="rangeNote" style="margin:10px 0 0"></p>
  </div>
 </div>
-<div class="wrap" id="nnWarn" hidden style="margin-top:clamp(20px,3vw,32px)"></div>
-<div class="wrap" style="margin-top:clamp(36px,5vw,64px);padding-top:clamp(28px,4vw,48px);border-top:1px solid var(--rule)">
+<div class="wrap" id="nnWarn" hidden style="margin-top:14px"></div>
+<div class="wrap hcard">
  <div id="assetBars" style="max-width:760px"></div>
 </div></section>
 
 <section id="investments" class="band">
-<div class="wrap hero">
+<div class="wrap"><h1 class="pt">Investments</h1></div>
+<div class="wrap hero hcard">
  <div class="ha">
-  <h1>Investments</h1>
-  <div class="seg" role="group" aria-label="Which investments" id="pViewSeg" style="margin:14px 0 6px"></div>
+  <div class="seg" role="group" aria-label="Which investments" id="pViewSeg" style="margin:0 0 6px"></div>
   <div class="big" id="pValue">–</div>
   <div class="chg" id="pChg"></div>
  </div>
@@ -339,14 +341,14 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 <section id="history" class="band"><div class="wrap">
  <h1 class="pt">History</h1>
  <select class="fi" id="histSeg" aria-label="Account" style="margin-top:14px;width:auto;max-width:calc(100% - 60px);min-height:44px;font-size:15px;padding:0 36px 0 14px;margin-bottom:12px"></select>
- <div class="legend" id="histLegend"></div>
- <div class="fig" id="histFig"><svg role="img" aria-label="Invested vs value over time"></svg><div class="tip"></div></div>
- <div class="kpis" id="histKpis" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))"></div>
+ <div class="hcard"><div class="legend" id="histLegend" style="margin-top:0"></div>
+ <div class="fig" id="histFig"><svg role="img" aria-label="Invested vs value over time"></svg><div class="tip"></div></div></div>
+ <div class="hcard"><div class="kpis" id="histKpis" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-top:0"></div></div>
 </div></section>
 
 <section id="budget" class="band" hidden><div class="wrap">
  <h1 class="pt">Budget</h1>
- <div class="kpis" id="budKpis" style="grid-template-columns:repeat(3,auto);justify-content:space-between;max-width:620px;gap:18px 14px;margin-top:18px"></div>
+ <div class="hcard"><div class="kpis" id="budKpis" style="grid-template-columns:repeat(3,auto);justify-content:space-between;max-width:620px;gap:18px 14px;margin-top:0"></div></div>
  <p class="small" id="budMsg" role="status" style="margin:10px 0 0;min-height:1.2em"></p>
  <div class="grid3" id="budGrid" style="margin-top:clamp(10px,2vw,20px);grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))"></div>
  <div class="card" id="budSal" style="margin-top:clamp(20px,3vw,32px)"></div>
@@ -354,12 +356,12 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 
 <section id="fire" class="band"><div class="wrap">
  <h1 class="pt">FIRE</h1>
- <div class="metro" id="metro" style="margin-top:clamp(14px,2.5vw,24px)"><svg role="img" aria-label="Progress towards financial independence" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible"></svg></div>
+ <div class="hcard"><div class="metro" id="metro"><svg role="img" aria-label="Progress towards financial independence" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible"></svg></div>
  <h2 id="fireTitle" style="margin-top:clamp(18px,3vw,28px)">FIRE</h2><p id="fireSub" class="muted" style="margin:6px 0 0;max-width:70ch"></p>
- <div class="fstats" id="fstats"></div>
- <h3 style="margin-top:clamp(28px,4vw,40px)">How the estimate moved this year</h3>
+ <div class="fstats" id="fstats"></div></div>
+ <div class="hcard"><h3>How the estimate moved this year</h3>
  <div class="legend" id="fireLegend"></div>
- <div class="fig" id="fireFig" style="min-height:260px"><svg role="img" aria-label="FI progress by month"></svg><div class="tip"></div></div>
+ <div class="fig" id="fireFig" style="min-height:260px"><svg role="img" aria-label="FI progress by month"></svg><div class="tip"></div></div></div>
 </div></section>
 
 <section id="calculator" class="band" hidden><div class="wrap">
@@ -1564,42 +1566,42 @@ function renderNordnet(){const el=$('#nnOut');if(!el)return;const tx=nnTx();
  const opts=[['ret','Returns'],['in','Money in'],['fee','Fees & interest'],['div','Dividends & gains'],['tx','Transactions']];
  if(!opts.some(o=>o[0]===st.nn))st.nn='ret';
  const sel=$('#nnSeg');sel.innerHTML=opts.map(([k,n])=>`<option value="${k}"${k===st.nn?' selected':''}>${esc(n)}</option>`).join('');sel.onchange=()=>{st.nn=sel.value;save();renderNordnet()};
- if(!tx.length){el.innerHTML=`<p class="muted" style="margin-top:14px">No Nordnet data yet. Go to <a href="#holdings">Holdings</a> and tap <b>Import from Nordnet</b>.</p>`;$('#nnSub').textContent='';return}
+ if(!tx.length){el.innerHTML=`<p class="muted hcard">No Nordnet data yet. Go to <a href="#holdings">Holdings</a> and tap <b>Import from Nordnet</b>.</p>`;$('#nnSub').textContent='';return}
  const S=nnStats(tx),yNow=String(new Date().getFullYear());
  $('#nnSub').textContent=`Data up to ${nnDay(S.last)} · ${tx.length} transactions`;
  const li=(l1,l2,r1,r2)=>`<li><div><b>${l1}</b>${l2?`<br><span class="small muted">${l2}</span>`:''}</div><div class="r">${r1}${r2?`<br><span class="small">${r2}</span>`:''}</div></li>`;
  const tr=(n,w)=>n+' '+(n===1?w:w+'s');
  if(st.nn==='ret'){const T=S.total;
-  el.innerHTML=kpiH([[pctY(T.xirr),'Real return per year (XIRR)',cls(T.xirr)],[money(T.value),'Value now (funds + cash)'],[money(T.netIn),'Paid in, net'],[money(T.gain,'NOK',true),'Gain',cls(T.gain)]])+
-   `<p class="small muted" style="margin:10px 0 0;max-width:70ch">XIRR is the yearly return you actually got, counting when each krone went in (since ${esc(nnDay(T.since))}). Money moved between your own accounts doesn’t count; your and Jannicke’s deposits do.</p>
-   <h3 style="margin-top:clamp(24px,4vw,36px)">Per fund</h3><ul class="nnl">`+
+  el.innerHTML='<div class="hcard">'+kpiH([[pctY(T.xirr),'Real return per year (XIRR)',cls(T.xirr)],[money(T.value),'Value now (funds + cash)'],[money(T.netIn),'Paid in, net'],[money(T.gain,'NOK',true),'Gain',cls(T.gain)]])+
+   `<p class="small muted" style="margin:10px 0 0;max-width:70ch">XIRR is the yearly return you actually got, counting when each krone went in (since ${esc(nnDay(T.since))}). Money moved between your own accounts doesn’t count; your and Jannicke’s deposits do.</p></div>
+   <div class="hcard"><h3>Per fund</h3><ul class="nnl">`+
    S.funds.map(f=>li(esc(f.h.name),`XIRR <b class="${cls(f.xirr)}">${esc(pctY(f.xirr))}</b> · ${esc(tr(f.n,'trade'))}${f.since?' since '+esc(nnDay(f.since)):''}`,esc(money(f.h.value)),mc(f.gain,1))).join('')+
-   `</ul><p class="small muted" style="margin:8px 0 0">Gain = value now − (bought − sold − cash dividends). A fund held only a short time can show a big XIRR – it’s a yearly rate.</p>`;return}
+   `</ul><p class="small muted" style="margin:8px 0 0">Gain = value now − (bought − sold − cash dividends). A fund held only a short time can show a big XIRR – it’s a yearly rate.</p></div>`;return}
  if(st.nn==='in'){const R=S.rows,sum=k=>R.reduce((a,r)=>a+r[k],0);
-  el.innerHTML=`<div class="legend" style="margin-top:14px"><span><i style="--c:var(--c1)"></i>You</span><span><i style="--c:var(--c5)"></i>Jannicke</span></div>
+  el.innerHTML=`<div class="hcard"><div class="legend" style="margin-top:0"><span><i style="--c:var(--c1)"></i>You</span><span><i style="--c:var(--c5)"></i>Jannicke</span></div>
    <div class="fig" id="nnInFig" style="min-height:240px"><svg role="img" aria-label="Money paid in per year"></svg><div class="tip"></div></div>
    <ul class="nnl">`+[...R].reverse().map(r=>li(esc(r.y),`You ${esc(money(r.you))} · Jannicke ${esc(money(r.jann))}${r.out?' · taken out '+esc(money(r.out)):''}${ok(r.v)?'<br>Value at year end '+esc(money(r.v)):''}`,
      esc(money(r.net))+' <span class="small muted">in</span>',ok(r.growth)?mc(r.growth,1)+' <span class="muted">market</span>':'')).join('')+
    li('Total',`You ${esc(money(sum('you')))} · Jannicke ${esc(money(sum('jann')))}${sum('out')?' · taken out '+esc(money(sum('out'))):''}`,'<b>'+esc(money(sum('net')))+'</b>','')+`</ul>
-   <p class="small muted" style="margin:8px 0 0">Deposits from the bank only. Value at year end comes from the Nordnet column in Historical_Private_Stocks (this year: today). Market = change in value − net money in.</p>`;
+   <p class="small muted" style="margin:8px 0 0">Deposits from the bank only. Value at year end comes from the Nordnet column in Historical_Private_Stocks (this year: today). Market = change in value − net money in.</p></div>`;
   colChart('nnInFig',{labels:R.map(r=>r.y),series:[{name:'You',color:'--c1',values:R.map(r=>r.you)},{name:'Jannicke',color:'--c5',values:R.map(r=>r.jann)}],fmt:v=>money(v),
    extra:i=>R[i].out?`<div>Taken out: <b>${esc(money(R[i].out))}</b></div>`:''});return}
  if(st.nn==='fee'){const R=S.rows,c=R.find(r=>r.y===yNow)||{plat:0,rent:0,trade:0,fees:0},sum=k=>R.reduce((a,r)=>a+r[k],0);
-  el.innerHTML=kpiH([[money(c.plat,'NOK',true),'Platform fees '+yNow+' (net of refunds)',cls(c.plat)],[money(c.rent,'NOK',true),'Interest '+yNow,cls(c.rent)],[money(c.trade,'NOK',true),'Trade fees '+yNow,cls(c.trade)],[pct(S.value?Math.abs(c.fees)/S.value*100:NaN,3,false),'Of the portfolio value']])+
-   `<h3 style="margin-top:clamp(24px,4vw,36px)">Per year</h3><ul class="nnl">`+
+  el.innerHTML='<div class="hcard">'+kpiH([[money(c.plat,'NOK',true),'Platform fees '+yNow+' (net of refunds)',cls(c.plat)],[money(c.rent,'NOK',true),'Interest '+yNow,cls(c.rent)],[money(c.trade,'NOK',true),'Trade fees '+yNow,cls(c.trade)],[pct(S.value?Math.abs(c.fees)/S.value*100:NaN,3,false),'Of the portfolio value']])+
+   `</div><div class="hcard"><h3>Per year</h3><ul class="nnl">`+
    [...R].reverse().filter(r=>r.fees).map(r=>li(esc(r.y),`Platform ${esc(money(r.plat,'NOK',true))} · interest ${esc(money(r.rent,'NOK',true))} · trades ${esc(money(r.trade,'NOK',true))}`,mc(r.fees,1),'')).join('')+
    li('Total',`Platform ${esc(money(sum('plat'),'NOK',true))} · interest ${esc(money(sum('rent'),'NOK',true))} · trades ${esc(money(sum('trade'),'NOK',true))}`,'<b>'+mc(sum('fees'),1)+'</b>','')+`</ul>
-   <p class="small muted" style="margin:8px 0 0">Platform fees are what Nordnet takes from the cash on each account, minus the fund-fee refunds. Fund running costs (TER) are inside the fund prices and not included here.</p>`;return}
+   <p class="small muted" style="margin:8px 0 0">Platform fees are what Nordnet takes from the cash on each account, minus the fund-fee refunds. Fund running costs (TER) are inside the fund prices and not included here.</p></div>`;return}
  if(st.nn==='div'){const R=S.rows.filter(r=>r.div||r.real||r.reinv).reverse();
-  el.innerHTML=`<ul class="nnl" style="margin-top:14px">`+R.map(r=>li(esc(r.y),`Dividends ${esc(money(r.div))}${r.reinv?' (reinvested '+esc(money(r.reinv))+')':''} · realised gains ${esc(money(r.real,'NOK',true))}`,mc(r.div+r.real,1),'')).join('')+`</ul>
-   <p class="small muted" style="margin:8px 0 0">Realised gain is Nordnet’s result for each sale (ETF results converted from EUR at the day’s rate). Compare with Nordnet’s yearly tax report before using it in the tax return.</p>
-   <h3 style="margin-top:clamp(24px,4vw,36px)">Sales</h3>`+
-   (S.sales.length?`<ul class="nnl">${S.sales.map(z=>li(esc(z.t.name),`${esc(nnDay(z.t.d))} · ${esc(fu(z.t.u))} units`,esc(money(z.t.amt)),mc(z.res,1))).join('')}</ul>`:'<p class="muted small">No sales.</p>');return}
+  el.innerHTML=`<div class="hcard"><ul class="nnl" style="margin-top:0">`+R.map(r=>li(esc(r.y),`Dividends ${esc(money(r.div))}${r.reinv?' (reinvested '+esc(money(r.reinv))+')':''} · realised gains ${esc(money(r.real,'NOK',true))}`,mc(r.div+r.real,1),'')).join('')+`</ul>
+   <p class="small muted" style="margin:8px 0 0">Realised gain is Nordnet’s result for each sale (ETF results converted from EUR at the day’s rate). Compare with Nordnet’s yearly tax report before using it in the tax return.</p></div>
+   <div class="hcard"><h3>Sales</h3>`+
+   (S.sales.length?`<ul class="nnl">${S.sales.map(z=>li(esc(z.t.name),`${esc(nnDay(z.t.d))} · ${esc(fu(z.t.u))} units`,esc(money(z.t.amt)),mc(z.res,1))).join('')}</ul>`:'<p class="muted small">No sales.</p>')+'</div>';return}
  // transactions
  const types=[...new Set(S.tx.map(nnLbl))].sort(),fundsL=[...new Set(S.tx.map(t=>t.name).filter(Boolean))].sort();
- {el.innerHTML=`<div class="tools" style="margin-top:14px"><input type="search" id="nnQ" placeholder="Search" aria-label="Search transactions" value="${esc(NNP.q||'')}">
+ {el.innerHTML=`<div class="hcard"><div class="tools" style="margin-top:0"><input type="search" id="nnQ" placeholder="Search" aria-label="Search transactions" value="${esc(NNP.q||'')}">
    <select class="fi" id="nnTy" aria-label="Type" style="width:auto;min-height:44px"><option value="">All types</option>${types.map(t=>`<option${t===NNP.ty?' selected':''}>${esc(t)}</option>`).join('')}</select>
-   <select class="fi" id="nnF" aria-label="Fund" style="width:auto;max-width:100%;min-height:44px"><option value="">All funds</option>${fundsL.map(t=>`<option${t===NNP.f?' selected':''}>${esc(t)}</option>`).join('')}</select></div><div id="nnList"></div>`;
+   <select class="fi" id="nnF" aria-label="Fund" style="width:auto;max-width:100%;min-height:44px"><option value="">All funds</option>${fundsL.map(t=>`<option${t===NNP.f?' selected':''}>${esc(t)}</option>`).join('')}</select></div><div id="nnList"></div></div>`;
   $('#nnQ').oninput=e=>{NNP.q=e.target.value;NNP.n=60;nnList(S)};$('#nnTy').onchange=e=>{NNP.ty=e.target.value;NNP.n=60;nnList(S)};$('#nnF').onchange=e=>{NNP.f=e.target.value;NNP.n=60;nnList(S)}}
  nnList(S)}
 function nnList(S){const q=(NNP.q||'').toLowerCase();

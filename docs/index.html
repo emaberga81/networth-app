@@ -35,6 +35,9 @@ pre,.scroll{overflow-x:auto}
 .top .wrap{display:flex;gap:10px;align-items:center;padding:8px max(5vw,16px)}
 .top .sp{flex:1}
 .top .privBtn{flex:none}
+body[data-pg=holdings]{background:light-dark(#eef0f3,#05070a)}
+.hcard{background:var(--bg);border-radius:18px;padding:16px clamp(14px,2.4vw,24px);margin-top:14px;box-shadow:0 1px 3px rgba(0,0,0,.06);border:1px solid light-dark(transparent,var(--rule))}
+.hcard #holdTbl{margin-top:4px}
 .fsearch{position:fixed;z-index:6;left:max(14px,calc(50% - 300px));right:max(14px,calc(50% - 300px));bottom:calc(70px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;height:48px;padding:0 16px;border-radius:999px;background:var(--bg);border:1px solid var(--rule);box-shadow:0 4px 18px rgba(0,0,0,.12);color:var(--ink2)}
 .fsearch input#q{flex:1;min-width:0;width:auto;max-width:none;border:0;border-radius:0;background:transparent;box-shadow:none;font:inherit;font-size:16px;color:var(--ink);outline:0;padding:0;margin:0;height:100%;min-height:0}
 .fsearch:focus-within{border-color:var(--c1)}
@@ -298,14 +301,15 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 </section>
 
 <section id="holdings" class="band"><div class="wrap">
- <div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h1 class="pt">Holdings</h1><button class="mbtn" type="button" id="nnBtn" hidden aria-label="Import from Nordnet" title="Import from Nordnet" style="color:var(--up)"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/><path d="M8 11h8v7H8zM8 15h8M11 11v7"/></svg></button></div><div class="big" id="holdTitle">–</div><div class="chg" id="holdGain"></div><p id="holdSub" class="small muted" style="margin:6px 0 0"></p>
- <p id="holdCash" class="small" style="margin:4px 0 0" hidden></p>
+ <div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h1 class="pt">Holdings</h1><button class="mbtn" type="button" id="nnBtn" hidden aria-label="Import from Nordnet" title="Import from Nordnet" style="color:var(--up)"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/><path d="M8 11h8v7H8zM8 15h8M11 11v7"/></svg></button></div>
+ <div class="hcard"><div class="big" id="holdTitle">–</div><div class="chg" id="holdGain"></div><p id="holdSub" class="small muted" style="margin:6px 0 0"></p>
+ <p id="holdCash" class="small" style="margin:4px 0 0" hidden></p></div>
  <input type="file" id="nnFile" accept=".csv,.txt,text/csv,text/plain,text/tab-separated-values" hidden>
  <label class="fsearch"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="q" placeholder="Search fund or ticker" aria-label="Search holdings" enterkeyhint="search"></label>
- <div class="glegend" id="holdLegend" role="group" aria-label="Filter by group"></div>
+ <div class="hcard"><div class="glegend" id="holdLegend" role="group" aria-label="Filter by group" style="margin-top:0"></div>
  <div class="scroll hscroll" id="holdScroll"><table id="holdTbl"><thead><tr>
   <th data-k="name">Fund</th><th data-k="value" aria-sort="descending">Value</th><th data-k="price">Price</th><th data-k="shares">Units</th><th data-k="gav">Avg cost</th><th data-k="gainKr">Gain</th><th data-k="gainPct">Gain %</th><th data-k="todayPct">Today</th><th data-k="alloc">Weight</th><th data-k="ter">TER</th><th data-k="trend">This year</th>
- </tr></thead><tbody></tbody><tfoot></tfoot></table></div>
+ </tr></thead><tbody></tbody><tfoot></tfoot></table></div></div>
  <p class="muted small">Prices and values in NOK. Weight is share of everything listed here, pensions included.</p>
 </div></section>
 
@@ -1727,6 +1731,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')openM(false)});
 const ALLP=[...PAGES,['setup','Data source','','--ink2']];
 const route=()=>{document.documentElement.classList.remove('noanim');shownAt=Date.now();const h=location.hash.slice(1),p=ALLP.find(x=>x[0]===h)||PAGES[0];
  for(const [id] of ALLP)document.getElementById(id).hidden=id!==p[0];
+ document.body.dataset.pg=p[0];
  document.querySelectorAll('.tnav a,.bnav a').forEach(a=>{if(a.getAttribute('href')==='#'+p[0])a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  drawer.querySelectorAll('a').forEach(a=>{if(a.getAttribute('href')==='#'+p[0])a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  const t=$('#ptitle');t.style.setProperty('--l','var('+p[3]+')');t.querySelector('span').textContent=p[1];

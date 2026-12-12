@@ -35,6 +35,9 @@ pre,.scroll{overflow-x:auto}
 .top .wrap{display:flex;gap:10px;align-items:center;padding:8px max(5vw,16px)}
 .top .sp{flex:1}
 .top .privBtn{flex:none}
+.ftiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ftile{background:var(--panel);border-radius:12px;padding:10px 12px}.ftile .l{font-size:12px;color:var(--ink2)}.ftile .v{font-size:18px;font-weight:700;margin-top:2px}
+.fact{position:sticky;bottom:-22px;display:flex;gap:10px;padding:12px 0 22px;margin-top:12px;background:var(--bg)}
+.fact button{flex:1;height:50px;border:0;border-radius:25px;font:inherit;font-size:16px;font-weight:700;color:#fff;cursor:pointer}.fact .fbuy{background:#0b7a45}.fact .fsell{background:#c62842}
 body{background:light-dark(#eef0f3,#05070a)}
 .card,.hcard{background:var(--bg);border-radius:18px;padding:clamp(16px,2vw,24px) clamp(14px,2.4vw,24px);box-shadow:0 1px 3px rgba(0,0,0,.06);border:1px solid light-dark(transparent,var(--rule));--gapc:var(--bg)}
 .hcard{margin-top:14px}.wrap.hcard{margin-left:auto;margin-right:auto}
@@ -1281,7 +1284,8 @@ function closeBuy(){bm.hidden=true;bs.classList.remove('on');const t=B&&B.from;B
 function openBuy(ticker,from,pre){const h=m.hold.find(x=>x.ticker===ticker);if(!h)return;
  const eur=h.cur==='E';B={h,from,side:'buy',step:'form',dep:depCol(h)!=='Innskudd Nordnet',depAmt:'',pen:true,penAmt:'',ccy:eur?'EUR':'NOK',units:'',price:eur&&ok(m.eurnok)?raw2(h.price/m.eurnok):raw2(h.price),rate:ok(m.eurnok)?String(m.eurnok).replace('.',','):'',fees:''};
  if(pre&&pre.units)B.units=String(pre.units).replace('.',',');
- bm.hidden=false;bs.classList.add('on');drawBuy();setTimeout(()=>$('#bUnits')?.focus(),50)}
+ B.tab=pre?'trade':'hist';B.back=!pre;
+ bm.hidden=false;bs.classList.add('on');drawBuy();if(B.tab==='trade')setTimeout(()=>$('#bUnits')?.focus(),50)}
 // buy: cost = units × price + fees, new GAV = (old units × GAV + units × price) ÷ new units – fees left out, like Nordnet
 // sell: proceeds = units × price − fees, GAV unchanged, realised gain = proceeds − units × GAV
 const depCol=h=>h.grp==='Pension'?null:/nordea index/i.test(h.name)?'Innskudd Nordea':'Innskudd Nordnet';
@@ -1299,9 +1303,15 @@ const devNote=(c,h)=>Math.abs(c.dev)>25?`<div style="grid-column:1/-1" class="ms
 function drawBuy(){const h=B.h,b=$('#buyBody'),sell=B.side==='sell',verb=sell?'Sell':'Buy';
  $('#buyTitle').textContent=(B.step==='done'?(sell?'Sold ':'Bought '):verb+' ')+h.name;
  const now=`<p class="small muted" style="margin:0 0 6px">${esc(h.ticker)} · ${esc(fu(h.shares))} units · avg cost ${esc(f2(h.gav))} kr · price ${esc(f2(h.price))} kr</p>`;
- const hasH=B.step==='form'&&nnTx().length>0,tabs=hasH?`<div class="seg" role="group" aria-label="View" id="bTab" style="margin:4px 0 8px"></div>`:'';
- const wireTab=()=>{if(hasH)seg($('#bTab'),['Buy or sell','History'],B.tab==='hist'?'History':'Buy or sell',v=>{B.tab=v==='History'?'hist':'trade';drawBuy()})};
- if(hasH&&B.tab==='hist'){$('#buyTitle').textContent=h.name;b.innerHTML=now+tabs+'<div id="bHist"></div>';wireTab();drawFundHist(h,$('#bHist'));return}
+ const tabs=B.step==='form'&&B.back?`<button class="btn" type="button" id="bBack" style="margin:0 0 8px;min-height:36px;padding:0 12px">← Back</button>`:'';
+ const wireTab=()=>{if($('#bBack'))$('#bBack').onclick=()=>{B.tab='hist';drawBuy()}};
+ if(B.step==='form'&&B.tab==='hist'){$('#buyTitle').textContent=h.name;
+  const tile=(l,v,c)=>`<div class="ftile"><div class="l">${esc(l)}</div><div class="v ${c||''}">${esc(v)}</div></div>`;
+  b.innerHTML=`<p class="small muted" style="margin:0 0 10px">${esc(h.ticker)} · price now ${esc(f2(h.price))} kr</p><div class="ftiles">${tile('Units',fu(h.shares))}${tile('Avg cost',ok(h.gav)?f2(h.gav)+' kr':'–')}${tile('Value',money(h.value))}${tile('Gain',ok(h.gainKr)?money(h.gainKr,'NOK',true):'–',cls(h.gainKr))}</div>
+   <div id="bHist"></div><div class="fact"><button type="button" class="fbuy" id="fBuy">Buy</button><button type="button" class="fsell" id="fSell">Sell</button></div>`;
+  drawFundHist(h,$('#bHist'));
+  const go=side=>{B.side=side;B.dep=side==='buy'&&depCol(h)!=='Innskudd Nordnet';B.tab='trade';drawBuy();setTimeout(()=>$('#bUnits')?.focus(),50)};
+  $('#fBuy').onclick=()=>go('buy');$('#fSell').onclick=()=>go('sell');return}
  if(B.step==='form'){
   b.innerHTML=now+tabs+`<div class="seg" role="group" aria-label="Buy or sell" id="bSide" style="margin:6px 0 2px"></div><form id="bForm" autocomplete="off">
    <label class="fl" for="bUnits">Units ${sell?'sold':'bought'}</label><div class="row2"><input class="fi" id="bUnits" inputmode="decimal" value="${esc(B.units)}" placeholder="e.g. 3">${sell?'<button class="btn" type="button" id="bAll">All</button>':''}</div>
@@ -1621,18 +1631,17 @@ function renderNnBits(){const tx=nnTx(),w=$('#nnWarn');
 function fundHist(h){const tx=nnTx();if(!tx.length)return null;const S=nnStats(tx);
  return S.tx.filter(t=>(t.ty==='KJØPT'||t.ty==='SALG'||t.ty==='REINVESTERT UTBYTTE')&&t.isin&&(NN_ISIN[S.root(t.isin)]===h.ticker||nnTick(S.root(t.isin),t.name)===h.ticker))}
 function drawFundHist(h,b){const rs=fundHist(h)||[];
- if(!rs.length){b.innerHTML=`<p class="muted small" style="margin:10px 0 0">No Nordnet transactions for this fund${nnTx().length?'':' yet – import your Nordnet file on Holdings'}.</p>`;return}
+ if(!rs.length){b.innerHTML='';return}
  const pts=rs.map(t=>({t,d:nnDate(t.d).getTime(),p:Math.abs(t.u)?Math.abs(t.amt)/Math.abs(t.u):NaN,buy:t.ty!=='SALG'}));
  const bu=rs.filter(t=>t.ty==='KJØPT'),units=bu.reduce((a,t)=>a+Math.abs(t.u),0),spent=bu.reduce((a,t)=>a+Math.abs(t.amt),0);
- b.innerHTML=kpiH([[String(bu.length),'Buys'],[fu(units),'Units bought'],[money(spent),'Spent on buys'],[ok(h.gav)?f2(h.gav)+' kr':'–','Avg cost now']])+
-  `<div class="legend" style="margin-top:12px"><span><i style="--c:var(--c1)"></i>Price paid</span><span><i style="--c:var(--down)"></i>Sold at</span><span><i class="d" style="--c:var(--ink2)"></i>Avg cost</span><span><i style="--c:var(--c4)"></i>Price now</span></div>
+ b.innerHTML=`<p class="small muted" style="margin:14px 0 0">${bu.length} buys · ${esc(fu(units))} units · ${esc(money(spent))} spent</p><div class="legend" style="margin-top:8px"><span><i style="--c:var(--c1)"></i>Price paid</span><span><i style="--c:var(--down)"></i>Sold at</span><span><i class="d" style="--c:var(--ink2)"></i>Avg cost</span><span><i style="--c:var(--c4)"></i>Price now</span></div>
   <div class="fig" id="fhFig" style="min-height:200px"><svg role="img" aria-label="Price per unit at each buy"></svg><div class="tip"></div></div>
   <ul class="nnl">${[...pts].reverse().map(z=>`<li><div><b>${esc(nnLbl(z.t))}</b> · ${esc(fu(Math.abs(z.t.u)))} units<br><span class="small muted">${esc(nnDay(z.t.d))} · ${esc(f2(z.p))} kr per unit</span></div><div class="r">${esc(money(Math.abs(z.t.amt)))}</div></li>`).join('')}</ul>`;
  const fig=$('#fhFig'),s=fig.querySelector('svg'),tip=fig.querySelector('.tip');
  const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;const ps=pts.filter(z=>ok(z.p)),vals=[...ps.map(z=>z.p),h.price,h.gav].filter(ok);
   let lo=Math.min(...vals),hi=Math.max(...vals);const pad=(hi-lo)*.12||hi*.05;lo-=pad;hi+=pad;const tk=nice(lo,hi,3);lo=tk[0];hi=tk[tk.length-1];
   const t0=Math.min(...ps.map(z=>z.d)),t1=Math.max(Date.now(),...ps.map(z=>z.d)),L=56,R=10,T=10,B=26,x=t=>L+(t-t0)/((t1-t0)||1)*(W-L-R),yy=v=>T+(hi-v)/(hi-lo)*(H-T-B),ink2=css('--ink2'),grid=css('--grid');let g='';
-  for(const t of tk)g+=`<line x1="${L}" x2="${W-R}" y1="${yy(t)}" y2="${yy(t)}" stroke="${grid}"/><text x="${L-8}" y="${yy(t)+4}" text-anchor="end" font-size="12" fill="${ink2}">${esc(shortN(t))}</text>`;
+  for(const t of tk)g+=`<line x1="${L}" x2="${W-R}" y1="${yy(t)}" y2="${yy(t)}" stroke="${grid}"/><text x="${L-8}" y="${yy(t)+4}" text-anchor="end" font-size="12" fill="${ink2}">${esc(t>=1e5?shortN(t):NB(t,0,0))}</text>`;
   const y0=new Date(t0).getFullYear(),y1=new Date(t1).getFullYear();for(let y=y0+1;y<=y1;y++){const xx=x(new Date(y,0,1).getTime());if(xx>L+20&&xx<W-R-10)g+=`<text x="${xx}" y="${H-8}" text-anchor="middle" font-size="12" fill="${ink2}">${y}</text>`}
   if(ok(h.gav))g+=`<line x1="${L}" x2="${W-R}" y1="${yy(h.gav)}" y2="${yy(h.gav)}" stroke="${ink2}" stroke-width="2" stroke-dasharray="5 4"/>`;
   if(ok(h.price))g+=`<line x1="${L}" x2="${W-R}" y1="${yy(h.price)}" y2="${yy(h.price)}" stroke="${css('--c4')}" stroke-width="2"/>`;

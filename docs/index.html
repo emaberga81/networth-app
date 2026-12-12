@@ -35,6 +35,11 @@ pre,.scroll{overflow-x:auto}
 .top .wrap{display:flex;gap:10px;align-items:center;padding:8px max(5vw,16px)}
 .top .sp{flex:1}
 .top .privBtn{flex:none}
+.fsearch{position:fixed;z-index:6;left:max(14px,calc(50% - 300px));right:max(14px,calc(50% - 300px));bottom:calc(70px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;height:48px;padding:0 16px;border-radius:999px;background:var(--bg);border:1px solid var(--rule);box-shadow:0 4px 18px rgba(0,0,0,.12);color:var(--ink2)}
+.fsearch input#q{flex:1;min-width:0;width:auto;max-width:none;border:0;border-radius:0;background:transparent;box-shadow:none;font:inherit;font-size:16px;color:var(--ink);outline:0;padding:0;margin:0;height:100%;min-height:0}
+.fsearch:focus-within{border-color:var(--c1)}
+body.has-bk .fsearch{bottom:calc(136px + env(safe-area-inset-bottom))}
+#holdings .wrap{padding-bottom:64px}
 .tnav .wrap{display:flex;justify-content:space-around;padding:0 max(3vw,8px)}
 .tnav a{color:var(--ink2);text-decoration:none;font-size:11.5px;letter-spacing:.1px;padding:9px 2px 8px;border-bottom:2px solid transparent;white-space:nowrap}
 .tnav a[aria-current=page]{color:var(--ink);font-weight:700;border-bottom-color:var(--ink)}
@@ -295,7 +300,8 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 <section id="holdings" class="band"><div class="wrap">
  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h1 class="pt">Holdings</h1><button class="mbtn" type="button" id="nnBtn" hidden aria-label="Import from Nordnet" title="Import from Nordnet" style="color:var(--up)"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/><path d="M8 11h8v7H8zM8 15h8M11 11v7"/></svg></button></div><div class="big" id="holdTitle">–</div><div class="chg" id="holdGain"></div><p id="holdSub" class="small muted" style="margin:6px 0 0"></p>
  <p id="holdCash" class="small" style="margin:4px 0 0" hidden></p>
- <div class="tools"><input type="search" id="q" placeholder="Search fund or ticker" aria-label="Search holdings"><input type="file" id="nnFile" accept=".csv,.txt,text/csv,text/plain,text/tab-separated-values" hidden></div>
+ <input type="file" id="nnFile" accept=".csv,.txt,text/csv,text/plain,text/tab-separated-values" hidden>
+ <label class="fsearch"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="q" placeholder="Search fund or ticker" aria-label="Search holdings" enterkeyhint="search"></label>
  <div class="glegend" id="holdLegend" role="group" aria-label="Filter by group"></div>
  <div class="scroll hscroll" id="holdScroll"><table id="holdTbl"><thead><tr>
   <th data-k="name">Fund</th><th data-k="value" aria-sort="descending">Value</th><th data-k="price">Price</th><th data-k="shares">Units</th><th data-k="gav">Avg cost</th><th data-k="gainKr">Gain</th><th data-k="gainPct">Gain %</th><th data-k="todayPct">Today</th><th data-k="alloc">Weight</th><th data-k="ter">TER</th><th data-k="trend">This year</th>
@@ -748,7 +754,7 @@ function renderHoldings(){
   <td class="${cls(h.todayPct)}">${esc(pct(h.todayPct,2))}</td><td>${esc(pct(h.alloc,1,false))}</td><td>${esc(pct(h.ter,2,false))}</td><td style="color:${GC[h.grp]}">${spark(h.trendV)}</td></tr>`).join('')||'<tr><td colspan="11" class="muted">No funds match.</td></tr>';
  const sv=rows.reduce((s,h)=>s+h.value,0),sg=rows.reduce((s,h)=>s+(ok(h.gainKr)?h.gainKr:0),0);
  $('#nnBtn').hidden=MODE!=='feed';
- {const p=$('#holdCash');p.hidden=!ok(m.cash);if(ok(m.cash))p.innerHTML=`Cash at Nordnet: <b>${esc(money(m.cash))}</b>${m.nnCashDate&&ok(m.nnCash)&&Math.abs(m.nnCash-m.cash)<0.5?` <span class="muted">· from the import, ${esc(nnDay(m.nnCashDate))}</span>`:''}`}
+ {const p=$('#holdCash');p.hidden=!ok(m.cash);if(ok(m.cash))p.innerHTML=`Cash at Nordnet: <b>${esc(money(m.cash))}</b>`}
  $('#holdTbl tfoot').innerHTML=`<tr><td>Total (${rows.length})</td><td>${esc(money(sv))}</td><td></td><td></td><td></td><td class="${cls(sg)}">${esc(money(sg,'NOK',true))}</td><td class="${cls(sg)}">${esc(pct(sg/(sv-sg)*100))}</td><td></td><td>${esc(pct(rows.reduce((s,h)=>s+(ok(h.alloc)?h.alloc:0),0),1,false))}</td><td></td><td></td></tr>`;
  document.querySelectorAll('#holdTbl th').forEach(th=>{if(th.dataset.k===st.sort)th.setAttribute('aria-sort',st.dir<0?'descending':'ascending');else th.removeAttribute('aria-sort')});
 }

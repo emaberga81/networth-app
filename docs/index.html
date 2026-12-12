@@ -232,7 +232,7 @@ input[type=search]{font:inherit;font-size:16px;min-height:44px;padding:0 14px;bo
 footer{padding:28px max(5vw,16px);color:var(--ink2);font-size:13px;border-top:1px solid var(--rule)}
 details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
 @media(max-width:900px){.pf{grid-template-columns:minmax(0,1fr)}.hero{grid-template-areas:'a' 'c' 's';row-gap:16px}.hero,.grid2{grid-template-columns:minmax(0,1fr)}.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){#rangeKpis{margin-top:0!important;column-gap:12px}#rangeKpis .v{font-size:17px!important}#rangeSeg,#pRangeSeg{flex-wrap:nowrap}#rangeSeg button,#pRangeSeg button{padding:0 9px}.grid3{grid-template-columns:minmax(0,1fr)}.fig{min-height:260px}table{font-size:13px}.status span{display:none}.br{grid-template-columns:minmax(0,6.6em) minmax(0,1fr) 7.6em;gap:8px;font-size:13px}}
+@media(max-width:600px){#rangeKpis{margin-top:14px!important;column-gap:12px}#rangeKpis .v{font-size:17px!important}#rangeSeg,#pRangeSeg{flex-wrap:nowrap}#rangeSeg button,#pRangeSeg button{padding:0 9px}.grid3{grid-template-columns:minmax(0,1fr)}.fig{min-height:260px}table{font-size:13px}.status span{display:none}.br{grid-template-columns:minmax(0,6.6em) minmax(0,1fr) 7.6em;gap:8px;font-size:13px}}
 </style>
 </head>
 <body>
@@ -257,22 +257,24 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 
 <main>
 <section id="overview" class="band"><div class="wrap"><h1 id="heroTitle" class="pt">Net worth</h1></div>
-<div class="wrap hero hcard">
+<div class="wrap hcard">
  <div class="ha">
   <div class="seg" role="group" aria-label="Currency" id="curSeg" style="margin:0 0 6px"></div>
   <div class="big" id="heroValue">–</div>
   <div class="chg" id="heroChg"></div>
  </div>
- <div class="hs">
-  <div class="kpis" id="rangeKpis" style="grid-template-columns:repeat(3,auto);justify-content:space-between;gap:18px 16px;margin-top:28px"></div>
-  <details class="stats" id="statsBox"><summary><span>Stats</span><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
-   <div class="kpis" id="statsKpis" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:4px"></div></details>
- </div>
+</div>
+<div class="wrap hcard">
  <div class="hc">
   <div class="seg" role="group" aria-label="Time range" id="rangeSeg"></div>
   <div class="fig" id="nwFig"><svg role="img" aria-label="Net worth by month"></svg><div class="tip"></div></div>
 
   <p class="small muted" id="rangeNote" style="margin:10px 0 0"></p>
+ </div>
+ <div class="hs">
+  <div class="kpis" id="rangeKpis" style="grid-template-columns:repeat(3,auto);justify-content:space-between;gap:18px 16px;margin-top:28px"></div>
+  <details class="stats" id="statsBox"><summary><span>Stats</span><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+   <div class="kpis" id="statsKpis" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:4px"></div></details>
  </div>
 </div>
 <div class="wrap" id="nnWarn" hidden style="margin-top:14px"></div>

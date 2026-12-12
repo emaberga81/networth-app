@@ -284,22 +284,24 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 
 <section id="investments" class="band">
 <div class="wrap"><h1 class="pt">Investments</h1></div>
-<div class="wrap hero hcard">
+<div class="wrap hcard">
  <div class="ha">
   <div class="seg" role="group" aria-label="Which investments" id="pViewSeg" style="margin:0 0 6px"></div>
   <div class="big" id="pValue">–</div>
   <div class="chg" id="pChg"></div>
+ </div>
+</div>
+<div class="wrap hcard">
+ <div class="hc">
+  <div class="seg" role="group" aria-label="Portfolio time range" id="pRangeSeg"></div>
+  <div class="legend" id="pLegend"></div>
+  <div class="fig" id="pFig"><svg role="img" aria-label="Portfolio value and money paid in"></svg><div class="tip"></div></div>
  </div>
  <div class="hs">
   <div class="kpis" id="pKpis" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px;margin-top:28px"></div>
   <div class="scroll" id="pParts" style="margin-top:18px"></div>
   <p class="small muted" id="pSub" style="margin:16px 0 0"></p>
   <p class="small muted" id="pNote" style="margin:8px 0 0"></p>
- </div>
- <div class="hc">
-  <div class="seg" role="group" aria-label="Portfolio time range" id="pRangeSeg"></div>
-  <div class="legend" id="pLegend"></div>
-  <div class="fig" id="pFig"><svg role="img" aria-label="Portfolio value and money paid in"></svg><div class="tip"></div></div>
  </div>
 </div>
 </section>

@@ -167,7 +167,7 @@ table.nnt{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}tab
 .nnh{font-size:15px;font-weight:700;margin:18px 0 0}
 .chg-list{list-style:none;margin:10px 0 0;padding:0;font-size:14px}.chg-list li{padding:8px 0;border-bottom:1px solid var(--rule)}.chg-list code{font-size:13px;overflow-wrap:anywhere}
 .row2{display:flex;gap:10px;align-items:center}.row2 .fi{flex:1}
-#holdTbl td.gcell{box-shadow:inset 4px 0 0 var(--gc);padding-left:14px}.glegend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 4px;font-size:13px;color:var(--ink2)}.glegend span{display:inline-flex;align-items:center;gap:7px}.glegend i{width:4px;height:16px;border-radius:2px;background:var(--gc)}
+#holdTbl td.gcell{box-shadow:inset 4px 0 0 var(--gc);padding-left:14px}.glegend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 4px;font-size:13px;color:var(--ink2)}.glegend span,.glegend button{display:inline-flex;align-items:center;gap:7px}.glegend button{all:unset;display:inline-flex;align-items:center;gap:7px;cursor:pointer;padding:8px 0;color:var(--ink2);-webkit-tap-highlight-color:transparent}.glegend button[aria-pressed=true]{color:var(--ink);font-weight:700}.glegend button:focus-visible{outline:2px solid var(--c1);outline-offset:3px;border-radius:4px}.glegend i{width:4px;height:16px;border-radius:2px;background:var(--gc)}
 .bud-l{list-style:none;margin:8px 0 0;padding:0}.bud-l li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--rule);font-size:15px}.bud-l li b{white-space:nowrap}
 .bud-l li.tot{font-weight:700;border-top:2px solid var(--ink)}.bud-l li.z{display:none}.bud-l.showz li.z{display:flex;color:var(--ink2)}
 .sal-t .bud-v{font-weight:inherit;border-bottom:1px dashed var(--ink2)}.bud-v{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;cursor:pointer;text-align:right}.bud-v b{border-bottom:1px dashed transparent}.bud-v:hover b,.bud-v:focus-visible b{border-bottom-color:var(--ink2)}
@@ -295,8 +295,8 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 <section id="holdings" class="band"><div class="wrap">
  <h1 class="pt">Holdings</h1><div class="big" id="holdTitle">–</div><div class="chg" id="holdGain"></div><p id="holdSub" class="small muted" style="margin:6px 0 0"></p>
  <p id="holdCash" class="small" style="margin:4px 0 0" hidden></p>
- <div class="tools"><div class="seg" role="group" aria-label="Filter holdings" id="grpSeg"></div><input type="search" id="q" placeholder="Search fund or ticker" aria-label="Search holdings"><span class="small muted" id="buyHint" hidden>Tap a fund to buy or sell</span><button class="btn" type="button" id="nnBtn" hidden>Import from Nordnet</button><input type="file" id="nnFile" accept=".csv,.txt,text/csv,text/plain,text/tab-separated-values" hidden></div>
- <div class="glegend" id="holdLegend" aria-label="Colours"></div>
+ <div class="tools"><input type="search" id="q" placeholder="Search fund or ticker" aria-label="Search holdings"><span class="small muted" id="buyHint" hidden>Tap a fund to buy or sell</span><button class="btn" type="button" id="nnBtn" hidden>Import from Nordnet</button><input type="file" id="nnFile" accept=".csv,.txt,text/csv,text/plain,text/tab-separated-values" hidden></div>
+ <div class="glegend" id="holdLegend" role="group" aria-label="Filter by group"></div>
  <div class="scroll hscroll" id="holdScroll"><table id="holdTbl"><thead><tr>
   <th data-k="name">Fund</th><th data-k="value" aria-sort="descending">Value</th><th data-k="price">Price</th><th data-k="shares">Units</th><th data-k="gav">Avg cost</th><th data-k="gainKr">Gain</th><th data-k="gainPct">Gain %</th><th data-k="todayPct">Today</th><th data-k="alloc">Weight</th><th data-k="ter">TER</th><th data-k="trend">This year</th>
  </tr></thead><tbody></tbody><tfoot></tfoot></table></div>
@@ -731,17 +731,17 @@ function renderPort(){
  $('#pNote').textContent=(trunc?`History starts in ${lab(H[0])}, so ${rg} shows everything there is. `:'')+(m.portQ&&fm?`Before ${lab(fm)} the chart uses quarter-end values from Historical_Private_Stocks; from then on, monthly values from the year tabs. `:'')+'Paid in is recorded quarterly and estimated in between, so market return for ranges starting mid-quarter is approximate.'+(ok(first.S)?' Stock and bond changes include money you moved in or out.':' Stocks and bonds are only split from '+(fm?lab(fm):'the monthly data')+' on.');
 }
 function renderHoldings(){
- const groups=['All',...['Funds & ETFs','Pension','Bonds'].filter(g=>m.hold.some(h=>h.grp===g))];
- if(!groups.includes(st.grp))st.grp='All';
- seg($('#grpSeg'),groups,st.grp,g=>{st.grp=g;save();renderHoldings()});
+ const groups=[...new Set(m.hold.map(h=>h.grp))];
+ if(!groups.includes(st.grp))st.grp='';
  const q=st.q.toLowerCase();
- let rows=m.hold.filter(h=>(st.grp==='All'||h.grp===st.grp)&&(!q||(h.name+' '+h.ticker).toLowerCase().includes(q)));
+ let rows=m.hold.filter(h=>(!st.grp||h.grp===st.grp)&&(!q||(h.name+' '+h.ticker).toLowerCase().includes(q)));
  rows.sort((a,b)=>{const k=st.sort,x=a[k],y=b[k];if(typeof x==='string')return st.dir*x.localeCompare(y);return st.dir*((ok(x)?x:-Infinity)-(ok(y)?y:-Infinity))});
  const tv=m.hold.reduce((s,h)=>s+h.value,0),tg=m.hold.reduce((s,h)=>s+(ok(h.gainKr)?h.gainKr:0),0);
  $('#holdTitle').textContent=money(tv);
  {const g=$('#holdGain');g.textContent=`${money(tg,'NOK',true)} ${tg>=0?'above':'below'} cost`;g.className=cls(tg)}
- $('#holdSub').textContent=`${m.hold.length} ${m.hold.length===1?'fund':'funds'}`;
- {const gs=[...new Set(m.hold.map(h=>h.grp))];$('#holdLegend').innerHTML=gs.map(g=>`<span><i style="--gc:${GC[g]||'var(--ink2)'}"></i>${esc(g)}</span>`).join('')}
+ $('#holdSub').textContent=(st.grp?`${m.hold.filter(h=>h.grp===st.grp).length} of `:'')+`${m.hold.length} ${m.hold.length===1?'fund':'funds'}`;
+ {const L=$('#holdLegend');L.innerHTML=groups.map(g=>`<button type="button" data-g="${esc(g)}" aria-pressed="${g===st.grp}"><i style="--gc:${GC[g]||'var(--ink2)'}"></i>${esc(g)}</button>`).join('');
+  L.querySelectorAll('button').forEach(b=>b.onclick=()=>{st.grp=st.grp===b.dataset.g?'':b.dataset.g;save();renderHoldings()})}
  $('#holdTbl tbody').innerHTML=rows.map(h=>`<tr${MODE==='feed'?` class="tap" tabindex="0" data-t="${esc(h.ticker)}" aria-label="Buy or sell ${esc(h.name)}"`:''}><td class="gcell" style="--gc:${GC[h.grp]||'var(--ink2)'}" title="${esc(h.grp)}"><div class="fund">${badge(h.prov)}<div><span class="nm" title="${esc(h.name)}">${esc(h.name)}</span><br><span class="tk">${esc(h.ticker)} · ${esc(h.prov)}</span></div></div></td>
   <td><b>${esc(money(h.value))}</b></td><td>${esc(NB(h.price,2,2))}</td><td>${esc(NB(h.shares,0,3))}</td>
   <td>${esc(ok(h.gav)?NB(h.gav,2,2):'–')}</td><td class="${cls(h.gainKr)}">${esc(money(h.gainKr,'NOK',true))}</td><td class="${cls(h.gainPct)}">${esc(pct(h.gainPct))}</td>

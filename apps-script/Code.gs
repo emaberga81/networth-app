@@ -126,10 +126,14 @@ function budget_(req) {
       const from = it.g === 'f' ? 1 : totRec + 1, to = it.g === 'f' ? totRec : tot;
       for (let r = from; r < to; r++) if (String(colA[r][0]).trim() === name) { row = r; break; }
       col = 2;
-    } else if (it.g === 's' && (/^(fastl[øo]nn|ringeliste|f\.?\s*penger\s+(trekk|grunnlag))/i.test(name) || /^extra$/i.test(name))) {
+    } else if (it.g === 's' && (/^(fastl[øo]nn|ringeliste|f\.?\s*penger\s+(trekk|grunnlag))/i.test(name) || /^(extra|sti)$/i.test(name))) {
       const colE = sh.getRange(1, 5, n, 1).getDisplayValues();
       for (let r = 1; r < n; r++) if (String(colE[r][0]).trim() === name) { row = r; break; }
       col = 8;
+    } else if (it.g === 'h') {   // hours on a salary row with an hourly rate (column G)
+      const ef = sh.getRange(1, 5, n, 2).getDisplayValues();
+      for (let r = 1; r < n; r++) if (String(ef[r][0]).trim() === name && String(ef[r][1]).trim() !== '') { row = r; break; }
+      col = 7;
     } else if (it.g === 'i' && /^(cash|jannicke)$/i.test(name)) {
       for (let r = 1; r < n; r++) { const t = String(colK[r][0]).trim(); if (/^total$/i.test(t)) break; if (t === name) { row = r; break; } }
       col = 12;

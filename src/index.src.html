@@ -658,12 +658,12 @@ function seg(el,opts,val,on){el.innerHTML=opts.map(o=>`<button type="button" ari
  el.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>on(opts[i]))}
 
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const RANGES={'YTD':'this year','3M':'in the last 3 months','6M':'in the last 6 months','1Y':'in the last year','3Y':'in the last 3 years','5Y':'in the last 5 years','MAX':''};
-const RLBL={'YTD':'year to date','3M':'last 3 months','6M':'last 6 months','1Y':'last 12 months','3Y':'last 3 years','5Y':'last 5 years','MAX':'all data'};
+const RANGES={'MTD':'this month','YTD':'this year','3M':'in the last 3 months','6M':'in the last 6 months','1Y':'in the last year','5Y':'in the last 5 years','MAX':''};
+const RLBL={'MTD':'month to date','YTD':'year to date','3M':'last 3 months','6M':'last 6 months','1Y':'last 12 months','5Y':'last 5 years','MAX':'all data'};
 const lab=p=>MON[p.mo-1]+' '+p.y,slab=p=>MON[p.mo-1]+' '+String(p.y).slice(2);
 function cut(H,rg){const L=H.length-1;let s0=0,trunc=false;
  if(L>=0){if(rg==='YTD'){s0=H.findIndex(p=>p.y===H[L].y-1&&p.mo===12);if(s0<0)s0=Math.max(0,H.findIndex(p=>p.y===H[L].y))}
-  else if(rg!=='MAX'){const back={'3M':3,'6M':6,'1Y':12,'3Y':36,'5Y':60}[rg],ti=H[L].y*12+H[L].mo-1-back,wk=Math.floor(ti/12)*100+ti%12+1;s0=H.findIndex(p=>p.key>=wk);if(H[0].key>wk)trunc=true;if(s0<0)s0=0}}
+  else if(rg!=='MAX'){const back={'MTD':1,'3M':3,'6M':6,'1Y':12,'5Y':60}[rg],ti=H[L].y*12+H[L].mo-1-back,wk=Math.floor(ti/12)*100+ti%12+1;s0=H.findIndex(p=>p.key>=wk);if(H[0].key>wk)trunc=true;if(s0<0)s0=0}}
  return {sl:H.slice(s0),trunc}}
 function renderHero(){
  seg($('#curSeg'),['NOK','EUR','USD'],st.cur,c=>{st.cur=c;save();renderHero()});
@@ -715,7 +715,7 @@ function renderPortInc(){
   .map(([v,l,k])=>`<div class="kpi" style="margin-top:22px"><div class="v ${k}" style="font-size:20px">${esc(v)}</div><div class="l">${esc(l)}</div></div>`).join('');
  const paid=sl.map(p=>p.paid),hasPaid=paid.some(ok);
  $('#pLegend').innerHTML=`<span><i style="--c:var(--c1)"></i>Value</span>${hasPaid?'<span><i class="d" style="--c:var(--ink2)"></i>Paid in</span>':''}<span class="muted">${esc(RLBL[rg])} (${esc(lab(first))} – ${esc(lab(last))})</span>`;
- lineChart('pFig',{zero:['3Y','5Y','MAX'].includes(rg),labels:sl.map(slab),xs:sl.map(p=>p.y*12+p.mo-1),
+ lineChart('pFig',{zero:['5Y','MAX'].includes(rg),labels:sl.map(slab),xs:sl.map(p=>p.y*12+p.mo-1),
   series:[{name:'Value',color:'--c1',values:sl.map(x=>x.T),area:true},...(hasPaid?[{name:'Paid in',color:'--ink2',values:paid,dash:true,w:2}]:[])],fmt:v=>money(v),tick:v=>shortN(v),
   extra:i=>ok(paid[i])?`<div>Gain over paid in: <b>${esc(money(sl[i].T-paid[i],'NOK',true))}</b></div>`:''});
  const row=(n,v,s0,c,ind)=>{const ds=ok(s0),dd=v-s0;return `<tr><td${ind?' style="padding-left:24px"':''}>${c?`<span class="dot" style="background:${c}"></span>`:''}${n}</td><td>${esc(money(v))}</td><td>${ds?esc(money(s0)):'–'}</td><td class="${ds?cls(dd):''}">${ds?esc(money(dd,'NOK',true)):'–'}</td><td class="${ds?cls(dd):''}">${ds&&s0&&Math.abs(dd/s0)<=5?esc(pct(dd/s0*100)):'–'}</td><td>${esc(pct(v/now*100,1,false))}</td></tr>`};
@@ -747,7 +747,7 @@ function renderPort(){
   .map(([v,l,k])=>`<div class="kpi" style="margin-top:22px"><div class="v ${k}" style="font-size:20px">${esc(v)}</div><div class="l">${esc(l)}</div></div>`).join('');
  const paid=sl.map(pd),hasPaid=paid.some(ok);
  $('#pLegend').innerHTML=`<span><i style="--c:var(--c1)"></i>Value</span>${hasPaid?'<span><i class="d" style="--c:var(--ink2)"></i>Paid in</span>':''}<span class="muted">${esc(RLBL[rg])} (${esc(lab(first))} – ${esc(lab(last))})</span>`;
- lineChart('pFig',{zero:['3Y','5Y','MAX'].includes(rg),labels:sl.map(slab),xs:sl.map(p=>p.y*12+p.mo-1),series:[{name:'Value',color:'--c1',values:sl.map(x=>x.T),area:true},...(hasPaid?[{name:'Paid in',color:'--ink2',values:paid,dash:true,w:2}]:[])],
+ lineChart('pFig',{zero:['5Y','MAX'].includes(rg),labels:sl.map(slab),xs:sl.map(p=>p.y*12+p.mo-1),series:[{name:'Value',color:'--c1',values:sl.map(x=>x.T),area:true},...(hasPaid?[{name:'Paid in',color:'--ink2',values:paid,dash:true,w:2}]:[])],
   fmt:v=>money(v),tick:v=>shortN(v),extra:i=>ok(paid[i])?`<div>Gain over paid in: <b>${esc(money(sl[i].T-paid[i],'NOK',true))}</b></div>`:''});
  const curS=m.priv.find(x=>/stock/i.test(x.name))?.v,curB=m.priv.find(x=>/bond/i.test(x.name))?.v;
  const parts=[['Stocks',ok(curS)?curS:last.S,first.S,'var(--c1)'],['Bonds',ok(curB)?curB:last.B,first.B,'var(--c2)']];

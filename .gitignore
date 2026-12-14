@@ -5,3 +5,8 @@ local.properties
 *.keystore
 *.apk
 .idea/
+# private data – never commit
+src/snapshot.json
+src/preview.html
+*.csv
+*.tsv

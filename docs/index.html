@@ -1492,8 +1492,9 @@ function nnDraw(){const b=$('#nnBody');
   catch(x){u.disabled=false;u.textContent='Undo import';$('#nnErr').className='small msg-bad';$('#nnErr').textContent='Couldn’t undo: '+x.message}};
 }
 /* ---------- Nordnet page, fund history and checks – all from the Nordnet_Transactions tab ---------- */
-const NN_JANN=/REMOVED/;            // Jannicke's bank account (her monthly deposit)
-const NN_ETF_ACC='REMOVED';
+// account numbers come from the App_Config tab in the sheet (not stored in this public page)
+const nnCfg=k=>{const r=rowsOf('cfg').find(x=>String(x[0]).trim()===k);return r?String(r[1]).replace(/\D/g,''):''};
+const isJann=txt=>{const a=nnCfg('jannicke_bank_account');return !!a&&String(txt).replace(/\D/g,'').includes(a)};
 const nnTick=(isin,name)=>{const t=NN_ISIN[isin];if(t&&m.hold.some(h=>h.ticker===t))return t;
  const n=String(name||'').toLowerCase();if(!n)return null;const h=m.hold.find(h=>h.name&&h.name.toLowerCase().split(/\s+/).every(w=>n.includes(w)));return h?h.ticker:null};
 const nnT=o=>({id:String(o.Id),d:String(o['Bokføringsdag']).slice(0,10),acc:String(o['Portefølje']),ty:String(o.Transaksjonstype),name:String(o.Verdipapir||''),isin:String(o.ISIN||''),
@@ -1532,7 +1533,7 @@ function nnStats(inp){if(NNX.st&&NNX.st.inp===inp&&NNX.st.hold===m.hold)return N
  const Y={},yr=t=>t.d.slice(0,4),Yo=y=>Y[y]||(Y[y]={you:0,jann:0,out:0,plat:0,rent:0,trade:0,div:0,reinv:0,real:0});
  for(const t of tx){const o=Yo(yr(t));
   if(trip.has(t.id)){}
-  else if(isExtIn(t))(NN_JANN.test(t.txt)?(o.jann+=Math.abs(t.amt)):(o.you+=Math.abs(t.amt)));
+  else if(isExtIn(t))(isJann(t.txt)?(o.jann+=Math.abs(t.amt)):(o.you+=Math.abs(t.amt)));
   else if(isExtOut(t))o.out+=Math.abs(t.amt);
   else if(/^(PLATTFORMAVG|TILBAKEBET\. FOND AVG)/.test(t.ty))o.plat+=t.amt;
   else if(/RENTE$/.test(t.ty)&&t.ty!=='RENTE')o.rent+=t.amt;
@@ -1556,10 +1557,10 @@ function nnChecks(tx){if(!tx.length)return [];const S=nnStats(tx),out=[],D=nnDat
  const etfRef=ref(5,5),fundRef=ref(28,6),lbl=r=>`${r.getDate()}. ${MON[r.getMonth()]}`;
  const had=(test,r,back)=>S.tx.some(t=>test(t)&&within(t,r,back,0));
  // only check what you normally do (seen in the 3 months before)
- const etfBuy=t=>t.ty==='KJØPT'&&!/^NO/.test(t.isin)&&t.acc===NN_ETF_ACC,fundBuy=t=>t.ty==='KJØPT'&&/^NO/.test(t.isin);
+ const etfBuy=t=>t.ty==='KJØPT'&&!/^NO/.test(t.isin)&&(!nnCfg('nordnet_etf_account')||t.acc===nnCfg('nordnet_etf_account')),fundBuy=t=>t.ty==='KJØPT'&&/^NO/.test(t.isin);
  if(had(etfBuy,new Date(etfRef-20*day),100)&&!S.tx.some(t=>etfBuy(t)&&within(t,etfRef,3,5)))out.push(`No ETF buy found around ${lbl(etfRef)} (monthly plan).`);
  if(had(fundBuy,new Date(fundRef-20*day),100)&&!S.tx.some(t=>fundBuy(t)&&within(t,fundRef,4,6)))out.push(`No fund buy found around ${lbl(fundRef)} (monthly plan).`);
- const youIn=t=>isExtIn(t)&&!NN_JANN.test(t.txt)&&Math.abs(t.amt)>=1000,janIn=t=>isExtIn(t)&&NN_JANN.test(t.txt);
+ const youIn=t=>isExtIn(t)&&!isJann(t.txt)&&Math.abs(t.amt)>=1000,janIn=t=>isExtIn(t)&&isJann(t.txt);
  if(had(youIn,new Date(etfRef-35*day),100)&&!S.tx.some(t=>youIn(t)&&within(t,etfRef,35,1)))out.push(`Your monthly deposit before the ${lbl(etfRef)} buy isn’t in the file.`);
  if(had(janIn,new Date(fundRef-20*day),100)&&!S.tx.some(t=>janIn(t)&&within(t,fundRef,20,2)))out.push(`Jannicke’s monthly deposit before ${lbl(fundRef)} isn’t in the file.`);
  return out}

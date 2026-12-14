@@ -37,7 +37,8 @@ const RANGES = {
   xc: 'Regions!A1:Z400',
   xi: 'Industries!A1:Z200',
   re: "'Recurring Expenses'!A1:L40",
-  tax: 'TaxTable!A1:B2000'
+  tax: 'TaxTable!A1:B2000',
+  cfg: 'App_Config!A1:B30'
 };
 // columns of Nordnet_Transactions the app reads (Nordnet page, fund history, checks)
 const NN_FEED = ['Id', 'Bokføringsdag', 'Portefølje', 'Transaksjonstype', 'Verdipapir', 'ISIN', 'Antall', 'Kurs', 'Beløp',

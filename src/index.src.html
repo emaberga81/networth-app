@@ -72,7 +72,7 @@ main{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 .ptitle i,.drawer a i{flex:none;width:16px;height:16px;border-radius:50%;border:4px solid var(--l);background:var(--bg)}
 .scrim{position:fixed;inset:0;background:rgba(10,12,16,.45);z-index:9;opacity:0;pointer-events:none;transition:opacity .2s}
 .scrim.on{opacity:1;pointer-events:auto}
-.drawer{position:fixed;top:0;bottom:0;left:0;width:min(300px,86vw);background:var(--bg);z-index:10;transform:translateX(-102%);transition:transform .22s ease;display:flex;flex-direction:column;padding:14px 12px;border-right:1px solid var(--rule);box-shadow:0 0 40px rgba(0,0,0,.18);visibility:hidden}
+.drawer{position:fixed;top:0;bottom:0;left:0;width:min(300px,86vw);background:var(--bg);z-index:10;transform:translateX(-102%);transition:transform .22s ease;display:flex;flex-direction:column;padding:14px 12px;border-right:1px solid var(--rule);box-shadow:0 0 40px rgba(0,0,0,.18);visibility:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:max(14px,env(safe-area-inset-bottom))}
 .drawer.on{transform:none;visibility:visible}
 .drawer .dh{display:flex;align-items:center;justify-content:space-between;padding:4px 6px 14px;font-weight:800;font-size:20px}
 .drawer ul{list-style:none;margin:0;padding:0;position:relative}

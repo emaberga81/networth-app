@@ -1415,11 +1415,16 @@ function nnAnalyse(rows){
  const tickOf=r=>{const t=NN_ISIN[r.ISIN];if(t&&m.hold.some(h=>h.ticker===t))return t;
   const n=String(r.Verdipapir||'').toLowerCase();const h=m.hold.find(h=>h.name&&h.name.toLowerCase().split(/\s+/).every(w=>n.includes(w)));return h?h.ticker:null};
  // units Nordnet has now, per fund (last "Totalt antall" per account), and cash per account (last "Saldo")
+ // the file may cover only a few days: combine it with everything imported before, so accounts and funds
+ // that have no rows in this file keep their last known balance and units
+ const byId=new Map();for(const t of nnTx())byId.set(t.id,{Id:t.id,'Bokføringsdag':t.d,'Portefølje':t.acc,Transaksjonstype:t.ty,ISIN:t.isin,Verdipapir:t.name,Antall:t.u,'Totalt antall':t.tot,Saldo:t.saldo});
+ for(const r of rows)byId.set(String(r.Id),r);
+ const all=[...byId.values()].sort((a,b)=>ord(a)<ord(b)?-1:1);
  const lastU={},lastS={};
  const reU={};   // reinvested dividends don't carry "Totalt antall" – add their units on top
- for(const r of rows){const k=r['Portefølje']+'|'+r.ISIN;if(r.ISIN&&/^(KJØPT|SALG|BYTTE)/.test(r.Transaksjonstype)){lastU[k]=r;reU[k]=0}else if(r.ISIN&&r.Transaksjonstype==='REINVESTERT UTBYTTE')reU[k]=(reU[k]||0)+Math.abs(nnN(r.Antall));lastS[r['Portefølje']]=r}
+ for(const r of all){const k=r['Portefølje']+'|'+r.ISIN;if(r.ISIN&&/^(KJØPT|SALG|BYTTE)/.test(r.Transaksjonstype)){lastU[k]=r;reU[k]=0}else if(r.ISIN&&r.Transaksjonstype==='REINVESTERT UTBYTTE')reU[k]=(reU[k]||0)+Math.abs(nnN(r.Antall));lastS[r['Portefølje']]=r}
  const units={};for(const k in lastU){const r=lastU[k],t=tickOf(r);if(t)units[t]=(units[t]||0)+nnN(r['Totalt antall'])+(reU[k]||0)}
- const cash=Object.values(lastS).reduce((a,r)=>a+nnN(r.Saldo),0),cashDate=rows.reduce((a,r)=>r['Bokføringsdag']>a?r['Bokføringsdag']:a,'');
+ const cash=Object.values(lastS).reduce((a,r)=>a+nnN(r.Saldo),0),cashDate=all.reduce((a,r)=>r['Bokføringsdag']>a?r['Bokføringsdag']:a,'');
  const neg=Object.values(lastS).filter(r=>nnN(r.Saldo)<-0.004).map(r=>({acc:r['Portefølje'],v:nnN(r.Saldo)}));
  const same=t=>{const h=m.hold.find(x=>x.ticker===t);return h&&ok(units[t])&&Math.abs(h.shares-units[t])<0.01};
  // trades
@@ -1478,7 +1483,7 @@ function nnDraw(){const b=$('#nnBody');
    try{NN.res=await postFeed(req);NN.step='done';nnDraw();fetchFeed(true)}
    catch(x){g.disabled=false;g.textContent='Save to sheet';$('#nnErr').className='small msg-bad';$('#nnErr').textContent='Not saved: '+x.message}};
   return}
- const s=NN.res.summary,logged=s.trades.length||s.deposits.length||s.cash;let warn=[];try{warn=nnChecks(NN.a.rows.map(nnT))}catch(e){}
+ const s=NN.res.summary,logged=s.trades.length||s.deposits.length||s.cash;let warn=[];try{const mg=new Map(nnTx().map(t=>[t.id,t]));for(const r of NN.a.rows)mg.set(String(r.Id),nnT(r));warn=nnChecks([...mg.values()])}catch(e){}
  b.innerHTML=`<p style="margin:4px 0 0">Saved to your sheet.</p>${warn.length?`<div class="nnw" style="margin-top:10px"><b>Check</b><ul>${warn.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`:''}
   <ul class="nnl">${s.trades.map(t=>`<li><div>${t.side==='sell'?'Sold':'Bought'} ${esc(fu(t.units))} ${esc(t.fund)}</div><div class="r small">units now ${esc(fu(t.newShares))}</div></li>`).join('')}
   ${s.deposits.map(d=>`<li><div>Innskudd Nordnet this quarter</div><div class="r small">${esc(money(d.before))} → ${esc(money(d.after))}</div></li>`).join('')}

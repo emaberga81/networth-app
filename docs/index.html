@@ -1210,12 +1210,13 @@ const failGet=()=>jparse(LS.get('nw-pinfail'))||{n:0,until:0};
 const failAdd=()=>{const f=failGet();f.n++;if(f.n>=5)f.until=Date.now()+Math.min(15*60e3,30e3*2**(f.n-5));LS.set('nw-pinfail',JSON.stringify(f));return f};
 
 /* lock screen */
-const LK={mode:'',buf:'',first:'',onDone:null,canSkip:false,bioTried:false};
+const LK={mode:'',buf:'',first:'',onDone:null,canSkip:false,bioTried:false,reoffer:false};
 const lockEl=$('#lock');
 function lockSay(t,bad){const s=$('#lockMsg');s.textContent=t||'';s.className='small '+(bad?'msg-bad':'muted')}
 function drawLock(){const m=LK.mode,v=jparse(LS.get('nw-vault')),len=m==='unlock'||m==='verify'?(v?v.len:4):m==='set2'?LK.first.length:Math.max(4,LK.buf.length);
  const T={unlock:['Enter your PIN',''],verify:['Enter your current PIN',''],set1:['Choose a PIN','4 to 8 digits. Only you know it, and it stays on this phone.'],set2:['Confirm your PIN',''],
   bio:['Unlock with fingerprint too?','You can still use your PIN any time.'],reset:['Reset the app on this phone?','This removes the saved connection and data from this phone. You’ll need the script URL and key again to reconnect.']}[m]||['',''];
+ if(m==='bio'&&LK.reoffer){T[0]='Turn fingerprint unlock on again?';T[1]='The fingerprints on this phone changed, so the app switched it off to be safe. You can still use your PIN any time.'}
  $('#lockT').textContent=T[0];$('#lockS').textContent=T[1];
  const keys=m==='bio'||m==='reset';$('#lockDots').hidden=keys;$('#pad').hidden=keys;$('#lockBtns').hidden=!keys;
  $('#lockDots').innerHTML=keys?'':Array.from({length:len},(_,i)=>`<i class="${i<LK.buf.length?'on':''}"></i>`).join('');
@@ -1228,14 +1229,17 @@ function drawLock(){const m=LK.mode,v=jparse(LS.get('nw-vault')),len=m==='unlock
  const alt=$('#lockAlt');alt.hidden=!(m==='unlock'||(m==='set1'&&LK.canSkip)||m==='verify'||m==='set2');
  alt.textContent=m==='unlock'?'Forgot PIN?':m==='set1'?'Not now':'Cancel';
  $('#lockYes').textContent=m==='bio'?'Use fingerprint':'Reset';$('#lockYes').className='btn pri'+(m==='reset'?' danger':'');$('#lockNo').textContent=m==='bio'?'Not now':'Cancel'}
-function showLock(mode,opts={}){Object.assign(LK,{mode,buf:'',first:'',onDone:opts.onDone||null,canSkip:!!opts.canSkip,bioTried:false});
+function showLock(mode,opts={}){Object.assign(LK,{mode,buf:'',first:'',onDone:opts.onDone||null,canSkip:!!opts.canSkip,bioTried:false,reoffer:false});
  lockEl.hidden=false;document.body.classList.add('locked');lockSay('');drawLock();
  if(mode==='unlock'&&bioOn()&&!opts.noBio)setTimeout(tryBio,250)}
 function hideLock(){lockEl.hidden=true;document.body.classList.remove('locked')}
 function shake(){const d=$('#lockDots');d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake')}
 async function tryBio(){if(LK.bioTried&&LK.mode!=='unlock')return;LK.bioTried=true;const r=await bioUnlock();
- if(r.ok){afterUnlock()}else if(r.err==='invalidated'){lockSay('Fingerprints changed on this phone. Use your PIN, then turn fingerprint on again.',true);try{NAT.bioDisable()}catch(e){}drawLock()}}
-function afterUnlock(){LS.set('nw-pinfail',null);hideLock();startFeed();renderSec();route()}
+ if(r.ok){afterUnlock()}else if(r.err==='invalidated'){LS.set('nw-biooffer',null);lockSay('Fingerprints changed on this phone. Use your PIN – you’ll be asked to turn fingerprint on again.',true);try{NAT.bioDisable()}catch(e){}drawLock()}}
+function afterUnlock(viaPin){LS.set('nw-pinfail',null);const fin=()=>{hideLock();startFeed();renderSec();route()};
+ // fingerprint got switched off (fingerprints changed on the phone): offer to turn it on again right after the PIN
+ if(viaPin&&bioAvail()&&!bioOn()&&LS.get('nw-biooffer')!=='no'){LK.mode='bio';LK.reoffer=true;LK.onDone=()=>fin();lockSay('');drawLock();return}
+ fin()}
 async function lockKey(k){const m=LK.mode;
  if(k==='bio')return tryBio();
  if(k==='del'){LK.buf=LK.buf.slice(0,-1);lockSay('');return drawLock()}
@@ -1246,7 +1250,7 @@ async function lockKey(k){const m=LK.mode;
  if(LK.buf.length>=max)return;LK.buf+=k;drawLock();
  if(LK.buf.length<max||m==='set1')return;
  if(m==='unlock'||m==='verify'){lockSay('Checking…');const ok2=await checkPin(LK.buf);
-  if(ok2){if(m==='unlock')afterUnlock();else{LS.set('nw-pinfail',null);const d=LK.onDone;hideLock();d&&d(true)}}
+  if(ok2){if(m==='unlock')afterUnlock(true);else{LS.set('nw-pinfail',null);const d=LK.onDone;hideLock();d&&d(true)}}
   else{const f=failAdd();LK.buf='';shake();drawLock();lockSay(f.until>Date.now()?`Wrong PIN. Wait ${Math.ceil((f.until-Date.now())/1000)} s before trying again.`:`Wrong PIN.${f.n>=3?' '+(5-f.n)+' more before a short wait.':''}`,true)}}
  else if(m==='set2'){if(LK.buf!==LK.first){LK.mode='set1';LK.buf='';LK.first='';shake();drawLock();lockSay('The PINs didn’t match. Choose a PIN again.',true);return}
   lockSay('Saving…');await setPin(LK.buf);LS.set('nw-pinasked','1');
@@ -1258,8 +1262,8 @@ $('#lockAlt').onclick=()=>{const m=LK.mode;if(m==='unlock'){LK.mode='reset';lock
  else{LS.set('nw-pinasked','1');const d=LK.onDone;hideLock();d&&d(false)}};
 $('#lockYes').onclick=async()=>{if(LK.mode==='reset'){wipeAll();hideLock();MODE='none';putData({});$('#refresh').hidden=true;$('#feedKey').value='';render();renderSec();location.hash='#setup';return}
  if(LK.mode==='bio'){lockSay('Touch the fingerprint sensor…');const r=await bioCall('bioEnable',b64(SEC.dk));
-  if(r.ok){const d=LK.onDone;hideLock();renderSec();d&&d(true)}else lockSay(r.err==='cancel'?'Fingerprint not turned on.':'Couldn’t turn on fingerprint: '+(r.err||'error'),true)}};
-$('#lockNo').onclick=()=>{if(LK.mode==='reset'){LK.mode='unlock';lockSay('');drawLock();return}const d=LK.onDone;hideLock();renderSec();d&&d(true)};
+  if(r.ok){LS.set('nw-biooffer',null);const d=LK.onDone;hideLock();renderSec();d&&d(true)}else lockSay(r.err==='cancel'?'Fingerprint not turned on.':'Couldn’t turn on fingerprint: '+(r.err||'error'),true)}};
+$('#lockNo').onclick=()=>{if(LK.mode==='reset'){LK.mode='unlock';lockSay('');drawLock();return}if(LK.mode==='bio'&&LK.reoffer)LS.set('nw-biooffer','no');const d=LK.onDone;hideLock();renderSec();d&&d(true)};
 // lock again after a minute in the background
 {let hiddenAt=0;document.addEventListener('visibilitychange',()=>{if(!pinOn())return;if(document.hidden){hiddenAt=Date.now();return}
  if(SEC.data&&hiddenAt&&Date.now()-hiddenAt>60e3){SEC.dk=null;SEC.data=null;if(!bm.hidden)closeBuy();putData({});render();showLock('unlock')}})}
@@ -1272,8 +1276,8 @@ $('#pinSet').onclick=()=>{const go=()=>showLock('set1',{canSkip:true,onDone:()=>
  if(pinOn())showLock('verify',{onDone:ok=>{if(ok)go()}});else go()};
 $('#pinOffBtn').onclick=()=>showLock('verify',{onDone:ok=>{if(!ok)return;pinOff();renderSec();$('#secMsg').textContent='PIN turned off.'}});
 $('#bioChk').onchange=async e=>{const box=e.target;if(box.checked){box.checked=false;$('#secMsg').textContent='Touch the fingerprint sensor…';const r=await bioCall('bioEnable',b64(SEC.dk));
-  box.checked=!!r.ok;$('#secMsg').textContent=r.ok?'Fingerprint turned on.':(r.err==='cancel'?'':'Couldn’t turn on fingerprint: '+(r.err||'error'))}
- else{try{NAT.bioDisable()}catch(x){}$('#secMsg').textContent='Fingerprint turned off.'}};
+  box.checked=!!r.ok;if(r.ok)LS.set('nw-biooffer',null);$('#secMsg').textContent=r.ok?'Fingerprint turned on.':(r.err==='cancel'?'':'Couldn’t turn on fingerprint: '+(r.err||'error'))}
+ else{try{NAT.bioDisable()}catch(x){}LS.set('nw-biooffer','no');$('#secMsg').textContent='Fingerprint turned off.'}};
 
 /* ---------- Buy more of a fund (writes to the sheet through the private script) ---------- */
 async function postFeed(body){const c=cfgGet();if(!c)throw new Error('not connected');

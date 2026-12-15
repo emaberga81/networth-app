@@ -58,7 +58,7 @@ function doGet(e) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const data = {};
   Object.keys(RANGES).forEach(function (k) {
-    try { data[k] = trim_(ss.getRange(RANGES[k]).getDisplayValues()); } catch (err) { data[k] = []; }
+    try { data[k] = trim_(ss.getRange(k === 'tax' ? taxRange_(ss) : RANGES[k]).getDisplayValues()); } catch (err) { data[k] = []; }
   });
   ss.getSheets().forEach(function (sh) {
     const name = sh.getName();
@@ -244,6 +244,12 @@ function batch_(req) {
   log_(ss, results.length === 1 ? results[0].side : 'batch', summary, pd.changes);
   CacheService.getScriptCache().remove('payload');
   return { ok: true, summary: summary, changes: pd.changes };
+}
+
+// this year's tax table tab (TaxTable2026, TaxTable2027 …); from 16 December the next year's, like the sheet's tax formula
+function taxRange_(ss) {
+  const d = new Date(), y = d.getFullYear() + (d.getMonth() === 11 && d.getDate() >= 16 ? 1 : 0);
+  return ss.getSheetByName('TaxTable' + y) ? "'TaxTable" + y + "'!A1:B2000" : RANGES.tax;
 }
 
 /* Import from Nordnet (the app reads the transactions CSV on the phone and sends only this):

@@ -49,7 +49,8 @@ Always tell him when a change needs that.
 ## The sheet (what the app reads and writes)
 
 Read by `doGet` (see `RANGES` in `Code.gs`): Homeassistant* tabs, Asset_Allocation, Current_Year, Overview,
-Historical_Innskuddspensjon, Historical_Private_Stocks, Regions, Industries, Recurring Expenses, TaxTable,
+Historical_Innskuddspensjon, Historical_Private_Stocks, Regions, Industries, Recurring Expenses,
+TaxTableYYYY (this year's tab; from 16 December next year's, same rule as the Taxes formula in Recurring Expenses H22),
 App_Config, plus Nordnet_Transactions (selected columns, `NN_FEED`) and the last imported cash.
 
 Written by `doPost` actions:

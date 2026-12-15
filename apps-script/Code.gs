@@ -439,6 +439,12 @@ function depositStep_(pd, column, amount) {
   if (!sh) throw new Error('no Historical_Private_Stocks tab');
   const col = headCol_(sh, column), row = yearRow_(sh), cell = sh.getRange(row, col), a1 = cell.getA1Notation(), f = pd.formula(cell);
   const note = column + ' (money paid in)';
+  // a prepared future row that just carries the row above (=IF(NOW()>=DATE(…),D25,"")) becomes a plain number
+  if (f && /^=IF\(\s*NOW\(\).*,\s*\$?[A-Z]{1,3}\$?\d+\s*,\s*""\s*\)\s*$/i.test(f)) {
+    const base = Number(sh.getRange(row - 1, col).getValue()) || 0, after = Math.round((base + amount) * 100) / 100;
+    pd.set(cell, f, after, note);
+    return { column: column, amount: amount, before: base, after: after };
+  }
   if (f) {
     const re = /,\s*(-?\d+(?:\.\d+)?)\s*,\s*""\s*\)\s*$/, m = f.match(re);
     if (!m) throw new Error(column + ' (' + a1 + ') is a formula I can’t safely change – update it in the sheet');

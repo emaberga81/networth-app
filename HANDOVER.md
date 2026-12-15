@@ -61,6 +61,10 @@ Written by `doPost` actions:
 | `nordnet` | Same trade logic for ticked imported trades, deposits → Innskudd Nordnet, cash → Current_Year **Cash** row (month cell + later), new rows → `Nordnet_Transactions` (deduped by Id). Undo also removes those rows. |
 | `budget` / `budgetRow` | Recurring Expenses cells (see Budget above). |
 
+Historical_Private_Stocks "Innskudd Nordnet" (column D) future quarters hold a carry formula
+`=IF(NOW()>=DATE(…),D25,"")` (shows the previous quarter's total); the first deposit of a quarter replaces it with
+a plain number (depositStep_). Pension tabs: one row per year (31/12), prepared up to 2031.
+
 Formula conventions: month cells use
 `IFERROR(IF(X$173<MONTH(TODAY()),X81,IF(X$173=MONTH(TODAY()),IFERROR((n),X81),"")),X81)` – only the number
 inside `IFERROR((n), …)` is replaced. History tabs use year-safe `IF(YEAR(TODAY())<YYYY,"",…)` formulas.

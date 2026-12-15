@@ -544,8 +544,7 @@ function M(){
    if(/^total recurring/i.test(n)){B.fixedTot=v;grp='bills';continue}if(/^total$/i.test(n)){B.outTot=v;break}
    B[grp].push({name:n,v:ok(v)?v:0})}
   for(let i=1;i<R.length;i++){const n=c(i,4);if(!n)continue;B.sal.push({name:n,rate:num(R[i]?.[5]),hours:num(R[i]?.[6]),v:num(R[i]?.[7])})}
-  for(let i=1;i<R.length;i++){const n=c(i,10),v=num(R[i]?.[11]);if(!n)continue;if(/^total$/i.test(n))break;B.inn.push({name:n,v})}
-  B.tax=rowsOf('tax').map(r=>[num(r[0]),num(r[1])]).filter(([a,b])=>ok(a)&&ok(b));m.bud=B}
+  for(let i=1;i<R.length;i++){const n=c(i,10),v=num(R[i]?.[11]);if(!n)continue;if(/^total$/i.test(n))break;B.inn.push({name:n,v})}m.bud=B}
  m.xc=xblocks(rowsOf('xc'),'USA');m.xi=xblocks(rowsOf('xi'),'Technology');
  // history
  // quarter-end dates come as 31/12/2021 or 3/31/2021: the part above 12 is the day
@@ -911,10 +910,11 @@ const SAL_SHEET=/^(fastl[øo]nn|ringeliste|extra|sti|f\.?\s*penger\s+(trekk|grun
 function salCalc(){const B=m.bud,rows=B.sal.map(r=>{const k=salKind(r.name),o=BUD[r.name],edit=k==='post'||k==='extra'||k==='bonus',sv=BUDV['s:'+r.name];
   const v=k==='post'&&ok(r.rate)?r.rate*(o!=null?o:(ok(r.hours)?r.hours:0)):(sv!=null?sv:(o!=null&&edit&&!ok(r.rate)?o:r.v));return {...r,k,val:ok(v)?v:0,ov:o}});
  const g=k=>rows.filter(r=>r.k===k).reduce((a,r)=>a+r.val,0),ftr=g('ftr');
- const base=g('post')+g('extra')-ftr,gross=base-g('extra'),now=new Date(),mo=now.getMonth()+1,dd=now.getDate(),half=(mo===10&&dd>=15)||(mo===11&&dd<=13);
- const ceil=Math.ceil(base/100)*100,hit=B.tax.find(([a])=>a===ceil);let tax=hit?hit[1]:NaN;if(ok(tax)&&half)tax/=2;
- const xtax=g('xtax'),net=gross-(ok(tax)?tax:0)-xtax+g('bonus')+g('fgr');
- return {rows,base,gross,tax,xtax,net,half,noTax:!hit}}
+ // gross, tax and net are the sheet's own results (its formulas pick the tax table and the half-tax month)
+ const sv=k=>{const r=B.sal.find(x=>salKind(x.name)===k);return r?r.v:NaN};
+ const now=new Date(),mo=now.getMonth()+1,dd=now.getDate(),half=(mo===10&&dd>=15)||(mo===11&&dd<=13);
+ const base=sv('base'),gross=sv('gross'),tax=sv('tax'),xtax=ok(sv('xtax'))?sv('xtax'):g('xtax'),net=sv('net');
+ return {rows,base,gross,tax,xtax,net,half,noTax:!ok(tax)}}
 function renderBudget(){const B=m.bud,g=$('#budGrid');if(!g)return;
  if(!B||!B.ok){$('#budKpis').innerHTML='';g.innerHTML='<p class="muted">No data from the Recurring Expenses tab yet.</p>';$('#budSal').innerHTML='';return}
  const S=salCalc(),sheetNet=(B.sal.find(r=>salKind(r.name)==='net')||{}).v;
@@ -1009,7 +1009,7 @@ function renderSalary(S){const el=$('#budSal');S=S||salCalc();const changed=Obje
   <tr><td>Tax${S.half?' <span class="small muted">(half tax this month)</span>':''}</td><td></td><td class="n">${ok(S.tax)?'−'+esc(money(S.tax)):'<span class="muted">not in table</span>'}</td></tr>
   ${S.xtax?`<tr><td>Extra tax</td><td></td><td class="n">−${esc(money(S.xtax))}</td></tr>`:''}
   <tr class="net"><td>Net salary</td><td></td><td class="n">${esc(money(S.net))}</td></tr></tbody></table>
- ${S.noTax?'<p class="small muted">The tax base is outside your TaxTable, so tax is left out.</p>':''}`;
+ ${S.noTax?'<p class="small muted">The sheet couldn’t find this tax base in this year’s tax table (TaxTable tab), so tax isn’t shown.</p>':''}`;
  el.querySelectorAll('.bud-v').forEach(b=>b.onclick=()=>budEdit(b));
  el.querySelectorAll('input[data-sal]').forEach(inp=>{inp.addEventListener('change',()=>{const v=pnum(inp.value),name=inp.dataset.sal;if(!(ok(v)&&v>=0)){delete BUD[name];renderBudget();return}BUD[name]=v;renderBudget();salSaveH(name,v)});
   inp.addEventListener('keydown',e=>{if(e.key==='Enter')inp.blur()})})}

@@ -15,6 +15,11 @@ long_nums = re.findall(r'(?<![A-Za-z0-9_.])\d{8,}(?![0-9])', pages)
 assert not long_nums, 'account-like number in the public page: ' + ', '.join(sorted(set(long_nums))[:5])
 assert not re.search(r'(?<![A-Za-z0-9_-])1[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])', pages), 'a Google file ID is in the public page'
 open(os.path.join(root, 'docs', 'index.html'), 'w', encoding='utf-8').write(pages)
+# beta: the same app with the Fjord ledger theme (src/beta.py), at docs/beta/
+import importlib.util
+spec = importlib.util.spec_from_file_location('beta', os.path.join(here, 'beta.py')); beta = importlib.util.module_from_spec(spec); spec.loader.exec_module(beta)
+os.makedirs(os.path.join(root, 'docs', 'beta'), exist_ok=True)
+open(os.path.join(root, 'docs', 'beta', 'index.html'), 'w', encoding='utf-8').write(beta.patch(pages))
 snap_path = os.path.join(here, 'snapshot.json')
 if os.path.exists(snap_path):
     sid = os.environ.get('SHEET_ID', '')

@@ -90,6 +90,13 @@ Test only on a copy (`testYearEndOnCopy`, `testNewYearOnCopy`).
 - Pension funds (Nordea Index 100/90, Storebrand Ekstra Offensiv) are **not** in Nordnet's file – entered by hand
   in the app.
 
+## Beta (test version)
+
+`docs/beta/` = the same app with the "Fjord ledger" look (birch ground, spruce hero panels, cloudberry for
+"you are here", Schibsted Grotesk). It is built by `src/beta.py` from `src/index.src.html` + `src/theme-fjord.css`,
+so code changes reach both. Opened in a browser at `/networth-app/beta/`; same sheet, real data.
+When approved: fold the theme and markup patches into `index.src.html` and drop the beta build.
+
 ## Working on the code
 
 1. Edit `src/index.src.html` (JS + CSS + HTML in one file) or `apps-script/Code.gs`.

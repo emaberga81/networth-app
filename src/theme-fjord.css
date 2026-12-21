@@ -1,0 +1,47 @@
+/* ===== Fjord ledger theme (beta) =====
+   Birch ground, white sheets, one spruce hero panel per page, cloudberry marks where you are.
+   Moss = gain, lingon = loss. Schibsted Grotesk. */
+:root{
+ --bg:light-dark(#ffffff,#141b19);--panel:light-dark(#f1f4f1,#1c2522);--ink:light-dark(#17221f,#e8eeea);--ink2:light-dark(#55625e,#9db0aa);
+ --rule:light-dark(#dce2dd,#26312e);--grid:light-dark(#e7ece8,#1f2926);
+ --c1:light-dark(#1f6f64,#6fc2b2);--c2:light-dark(#e08a1e,#f2a03d);--c3:light-dark(#4f8f84,#8cc5ba);--c4:light-dark(#6b5ca5,#a89be0);--c5:light-dark(#24734b,#7cd3a0);
+ --d1:light-dark(#10352f,#6fc2b2);--d2:light-dark(#f2a03d,#f2a03d);--d3:light-dark(#4f8f84,#8cc5ba);--d4:light-dark(#c7a74e,#d8bd6c);--d5:light-dark(#b4566e,#e08aa0);--d6:light-dark(#5f8fb8,#8fb6d8);--d7:light-dark(#6b5ca5,#a89be0);--d0:light-dark(#c9d1cc,#3a4642);
+ --up:light-dark(#24734b,#7cd3a0);--down:light-dark(#b12b43,#ff8a97);--neg:light-dark(#c8576b,#e07386);
+ --page:light-dark(#eef1ec,#0b110f);--spruce:#10352f;--cloud:#f2a03d}
+body{background:var(--page);font-family:'Schibsted Grotesk',system-ui,sans-serif;font-variant-numeric:lining-nums}
+h1.pt{font-size:clamp(26px,4vw,40px);letter-spacing:-.6px}
+.big{letter-spacing:-1.6px}
+/* header on the ground, white round-square buttons */
+.top{background:color-mix(in srgb,var(--page) 92%,transparent);border-bottom:0}
+.mbtn,#buyModal .mbtn{border:0;border-radius:14px;background:var(--bg)}
+.mbtn:hover{background:var(--panel)}
+.betachip{font-size:11px;font-weight:700;color:var(--spruce);background:var(--cloud);border-radius:999px;padding:3px 8px;flex:none}
+@media (max-width:480px){.betachip{position:absolute;left:14px;top:4px;font-size:9px;padding:1px 5px;z-index:1}}
+/* top tabs: cloudberry underline */
+.tnav a{color:var(--ink2)}
+.tnav a[aria-current=page]{color:var(--ink);border-bottom:3px solid var(--cloud)}
+/* bottom bar: spruce pill with a cloudberry icon */
+.bnav{background:color-mix(in srgb,var(--bg) 96%,transparent)}
+.bnav a[aria-current=page]{color:var(--ink)}
+.bnav a[aria-current=page] svg{background:var(--spruce);color:var(--cloud)}
+/* sheets */
+.card,.hcard{border-radius:22px;box-shadow:none;border:1px solid light-dark(transparent,var(--rule))}
+.btn.pri{background:var(--spruce);border-color:var(--spruce);color:#eef1ec}
+.btn.pri:hover{background:#1b4740;opacity:1}
+.seg{border-color:var(--rule)}
+.fsearch{background:var(--bg);border-color:light-dark(#d3dbd5,var(--rule));box-shadow:0 6px 20px rgba(16,53,47,.14)}
+.fsearch:focus-within{border-color:var(--cloud)}
+#buyModal{--mbg:var(--page)}
+.fact .fbuy,.fgo.fbuy{background:#1f6b45}.fact .fsell,.fgo.fsell{background:#b12b43}
+.bsw button[data-s=buy][aria-pressed=true]{background:#1f6b45}.bsw button[data-s=sell][aria-pressed=true]{background:#b12b43}
+/* the one spruce hero panel per page: same components, darker vars */
+.xh,#nnOut>.hcard:first-child{--bg:#10352f;--panel:#1b4740;--ink:#eef1ec;--ink2:#b9ccc6;--rule:#2a5a52;--grid:#1f4b44;--up:#93d9ae;--down:#ffb3be;
+ --c1:#eef1ec;--c2:#f2a03d;--c3:#93d9ae;--area:#245a51;--gapc:#10352f;
+ background:#10352f;color:var(--ink);border-color:transparent}
+.xh .tip{background:#eef1ec;color:#10352f}
+.xh .seg{border-color:#2a5a52}
+.xh .seg button[aria-pressed=true]{background:#eef1ec;color:#10352f}
+.xh .chg .up,.xh .up{color:#93d9ae}
+/* two hero halves read as one panel */
+.xh.xa{border-bottom-left-radius:0;border-bottom-right-radius:0;padding-bottom:6px}
+.xh.xb{margin-top:0;border-top-left-radius:0;border-top-right-radius:0;padding-top:8px}

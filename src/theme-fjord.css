@@ -48,3 +48,4 @@ h1.pt{font-size:clamp(26px,4vw,40px);letter-spacing:-.6px}
 /* time-range bar: full width of the panel, buttons spread evenly, never past the edge */
 #rangeSeg,#pRangeSeg{display:flex;width:100%;box-sizing:border-box;justify-content:space-between;flex-wrap:nowrap;gap:0}
 #rangeSeg button,#pRangeSeg button{flex:1 1 0;min-width:0;padding:0 4px}
+#rangeSeg,#pRangeSeg{border:0;padding:0}

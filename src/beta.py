@@ -10,6 +10,8 @@ def patch(s):
         assert n == 1, f'beta patch matched {n} times: {a[:70]!r}'
         s = s.replace(a, b)
     theme = open(os.path.join(here, 'theme-fjord.css'), encoding='utf-8').read()
+    rep('<a href="beta/" id="betaLink" style="--l:var(--ink2)"><i></i><span>Try the beta<small>The new look, same data</small>',
+        '<a href="../" id="betaLink" style="--l:var(--ink2)"><i></i><span>Back to normal<small>Leave the beta</small>')
     rep('family=Figtree:wght@400;500;600;800', 'family=Schibsted+Grotesk:wght@400;500;600;700;800')
     rep('<title>Net Worth</title>', '<title>Net Worth (beta)</title>')
     rep('</style>', theme + '\n</style>')

@@ -10,3 +10,4 @@ src/snapshot.json
 src/preview.html
 *.csv
 *.tsv
+__pycache__/

@@ -23,6 +23,26 @@ def patch(s):
         s = s[:b] + '<div class="wrap hcard xh xb">' + s[b + len('<div class="wrap hcard">'):]
         k = s.index(' <div class="hs">', j)
         s = s[:k] + '</div>\n<div class="wrap hcard">\n' + s[k:]
+    # Overview like the mockup: label + currency in one row, chart full-bleed with the range under it, figures as tiles
+    rep('<section id="overview" class="band"><div class="wrap"><h1 id="heroTitle" class="pt">Net worth</h1></div>',
+        '<section id="overview" class="band"><h1 class="vh">Overview</h1>')
+    rep('  <div class="seg" role="group" aria-label="Currency" id="curSeg" style="margin:0 0 6px"></div>',
+        '  <div class="xrow"><span id="heroTitle" class="xlbl">Net worth</span><div class="seg xs" role="group" aria-label="Currency" id="curSeg"></div></div>')
+    for rng, fig in (('rangeSeg', 'nwFig'), ('pRangeSeg', 'pFig')):
+        m = re.search(r'  <div class="seg" role="group" aria-label="[^"]*" id="%s"></div>\n' % rng, s); seg = m.group(0)
+        s = s.replace(seg, '', 1)
+        f = s.index('id="%s"' % fig); e = s.index('</div></div>\n', f) + len('</div></div>\n')
+        s = s[:e] + seg.replace('class="seg"', 'class="seg xr"') + s[e:]
+    rep('<div class="wrap hcard">\n <div class="hs">\n  <div class="kpis" id="rangeKpis"', '<div class="wrap hcard xtiles">\n <div class="hs">\n  <div class="kpis" id="rangeKpis"')
+    rep('<section id="investments" class="band">\n<div class="wrap"><h1 class="pt">Investments</h1></div>', '<section id="investments" class="band"><h1 class="vh">Investments</h1>')
+    rep('for(const i of show)h+=`<text x="${x(i)}" y="${H-8}" text-anchor="${i===n-1&&x(i)>W-30?\'end\':\'middle\'}"',
+        'for(const i of show)h+=`<text x="${XH&&i===show[0]?14:XH&&i===n-1?W-14:x(i)}" y="${H-8}" text-anchor="${XH&&i===show[0]?\'start\':i===n-1&&x(i)>W-30?\'end\':\'middle\'}"')
+    rep('  <div class="seg" role="group" aria-label="Which investments" id="pViewSeg" style="margin:0 0 6px"></div>',
+        '  <div class="xrow"><span class="xlbl">Investments</span><div class="seg xs" role="group" aria-label="Which investments" id="pViewSeg"></div></div>')
+    rep('r="5" fill="${c}" stroke="${css(\'--bg\')}"', 'r="5" fill="${XH&&si===0?css(\'--c2\'):c}" stroke="${css(\'--bg\')}"')
+    # charts in a spruce panel: no y axis or grid, edge to edge
+    rep('  const L=narrow?56:64,Rr=12,T=12,B=28,', '  const XH=!!fig.closest(\'.xh\'),L=XH?0:(narrow?56:64),Rr=XH?9:12,T=12,B=XH?24:28,')
+    rep('  for(const t of tk)h+=`<line x1="${L}" x2="${W-Rr}"', '  if(!XH)for(const t of tk)h+=`<line x1="${L}" x2="${W-Rr}"')
     rep('<div class="hcard"><div class="big" id="holdTitle">', '<div class="hcard xh"><div class="big" id="holdTitle">')
     rep('<div class="hcard"><div class="kpis" id="budKpis"', '<div class="hcard xh"><div class="kpis" id="budKpis"')
     rep('<div class="hcard"><div class="metro" id="metro">', '<div class="hcard xh"><div class="metro" id="metro">')

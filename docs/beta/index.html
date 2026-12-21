@@ -290,6 +290,29 @@ h1.pt{font-size:clamp(26px,4vw,40px);letter-spacing:-.6px}
 /* two hero halves read as one panel */
 .xh.xa{border-bottom-left-radius:0;border-bottom-right-radius:0;padding-bottom:6px}
 .xh.xb{margin-top:0;border-top-left-radius:0;border-top-right-radius:0;padding-top:8px}
+/* overview / investments hero like the mockup */
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.xrow{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.xlbl{font-size:15px;font-weight:500;color:var(--ink2)}
+.xh .seg{border:0;background:var(--panel);padding:3px}
+.xh .seg button{min-height:32px;padding:0 12px;font-size:13px}
+.xh .seg.xr{display:flex;justify-content:space-between;width:100%;background:none;padding:6px 0 0;flex-wrap:nowrap}
+.xh .seg.xr button{padding:0 10px}
+.xh .big{margin-top:10px;font-size:clamp(40px,11vw,60px)}
+.xh .fig{min-height:210px;margin:14px calc(-1 * clamp(14px,2.4vw,24px)) 0}
+.xh.xb{padding-top:0}
+.xh .legend{margin-top:6px}
+.xtiles{background:none;border:0;padding:0;margin-top:10px}
+.xtiles #rangeKpis{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important;margin-top:0!important}
+.xtiles #rangeKpis .kpi{background:var(--bg);border-radius:20px;padding:14px 14px}
+.xtiles #rangeKpis .kpi .v{font-size:clamp(17px,4.6vw,24px)}
+.xtiles .stats{background:var(--bg);border-radius:20px;padding:4px 16px;margin-top:10px}
+.xtiles #rangeKpis .kpi{padding:12px 12px;min-width:0}
+.xtiles #rangeKpis .kpi .v{font-size:clamp(15px,4.1vw,22px);white-space:nowrap}
+.hs>.kpis:first-child{margin-top:0!important}
+.xh .seg.xs button{padding:0 10px}
+#pKpis>.kpi:nth-child(-n+2){margin-top:0!important}
+section.band:has(>h1.vh){padding-top:4px}section.band:has(>h1.vh)>.xh.xa{margin-top:8px}
 
 </style>
 </head>
@@ -315,23 +338,23 @@ h1.pt{font-size:clamp(26px,4vw,40px);letter-spacing:-.6px}
 </aside>
 
 <main>
-<section id="overview" class="band"><div class="wrap"><h1 id="heroTitle" class="pt">Net worth</h1></div>
+<section id="overview" class="band"><h1 class="vh">Overview</h1>
 <div class="wrap hcard xh xa">
  <div class="ha">
-  <div class="seg" role="group" aria-label="Currency" id="curSeg" style="margin:0 0 6px"></div>
+  <div class="xrow"><span id="heroTitle" class="xlbl">Net worth</span><div class="seg xs" role="group" aria-label="Currency" id="curSeg"></div></div>
   <div class="big" id="heroValue">–</div>
   <div class="chg" id="heroChg"></div>
  </div>
 </div>
 <div class="wrap hcard xh xb">
  <div class="hc">
-  <div class="seg" role="group" aria-label="Time range" id="rangeSeg"></div>
   <div class="fig" id="nwFig"><svg role="img" aria-label="Net worth by month"></svg><div class="tip"></div></div>
+  <div class="seg xr" role="group" aria-label="Time range" id="rangeSeg"></div>
 
   <p class="small muted" id="rangeNote" style="margin:10px 0 0"></p>
  </div>
 </div>
-<div class="wrap hcard">
+<div class="wrap hcard xtiles">
  <div class="hs">
   <div class="kpis" id="rangeKpis" style="grid-template-columns:repeat(3,auto);justify-content:space-between;gap:18px 16px;margin-top:28px"></div>
   <details class="stats" id="statsBox"><summary><span>Stats</span><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
@@ -343,20 +366,19 @@ h1.pt{font-size:clamp(26px,4vw,40px);letter-spacing:-.6px}
  <div id="assetBars" style="max-width:760px"></div>
 </div></section>
 
-<section id="investments" class="band">
-<div class="wrap"><h1 class="pt">Investments</h1></div>
+<section id="investments" class="band"><h1 class="vh">Investments</h1>
 <div class="wrap hcard xh xa">
  <div class="ha">
-  <div class="seg" role="group" aria-label="Which investments" id="pViewSeg" style="margin:0 0 6px"></div>
+  <div class="xrow"><span class="xlbl">Investments</span><div class="seg xs" role="group" aria-label="Which investments" id="pViewSeg"></div></div>
   <div class="big" id="pValue">–</div>
   <div class="chg" id="pChg"></div>
  </div>
 </div>
 <div class="wrap hcard xh xb">
  <div class="hc">
-  <div class="seg" role="group" aria-label="Portfolio time range" id="pRangeSeg"></div>
   <div class="legend" id="pLegend"></div>
   <div class="fig" id="pFig"><svg role="img" aria-label="Portfolio value and money paid in"></svg><div class="tip"></div></div>
+  <div class="seg xr" role="group" aria-label="Portfolio time range" id="pRangeSeg"></div>
  </div>
 </div>
 <div class="wrap hcard">
@@ -665,18 +687,18 @@ function lineChart(id,cfg){
   const all=cfg.series.flatMap(x=>x.values).filter(ok);if(!all.length||n<2){s.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="${css('--ink2')}" font-size="14">No data</text>`;return}
   let lo=Math.min(...all),hi=Math.max(...all);if(cfg.zero)lo=Math.min(0,lo);else{const p=(hi-lo)*.12||Math.abs(hi)*.02,pos=lo>=0;lo-=p;hi+=p;if(pos&&lo<0)lo=0}
   const tk=nice(lo,hi,narrow?3:4);lo=tk[0];hi=tk[tk.length-1];
-  const L=narrow?56:64,Rr=12,T=12,B=28,xs=cfg.xs,x0=xs?xs[0]:0,xN=xs?xs[n-1]:n-1,x=i=>L+((xs?xs[i]:i)-x0)/((xN-x0)||1)*(W-L-Rr),yy=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+  const XH=!!fig.closest('.xh'),L=XH?0:(narrow?56:64),Rr=XH?9:12,T=12,B=XH?24:28,xs=cfg.xs,x0=xs?xs[0]:0,xN=xs?xs[n-1]:n-1,x=i=>L+((xs?xs[i]:i)-x0)/((xN-x0)||1)*(W-L-Rr),yy=v=>T+(hi-v)/(hi-lo)*(H-T-B);
   const ink2=css('--ink2'),grid=css('--grid');let h='';
-  for(const t of tk)h+=`<line x1="${L}" x2="${W-Rr}" y1="${yy(t)}" y2="${yy(t)}" stroke="${grid}"/><text x="${L-8}" y="${yy(t)+4}" text-anchor="end" font-size="12" fill="${ink2}">${esc(cfg.tick(t))}</text>`;
+  if(!XH)for(const t of tk)h+=`<line x1="${L}" x2="${W-Rr}" y1="${yy(t)}" y2="${yy(t)}" stroke="${grid}"/><text x="${L-8}" y="${yy(t)+4}" text-anchor="end" font-size="12" fill="${ink2}">${esc(cfg.tick(t))}</text>`;
   {const gap=narrow?62:72,show=[];for(let i=0;i<n;i++){if(!show.length||x(i)-x(show[show.length-1])>=gap)show.push(i)}
    if(show[show.length-1]!==n-1){if(x(n-1)-x(show[show.length-1])<gap&&show.length>1)show.pop();show.push(n-1)}
-   for(const i of show)h+=`<text x="${x(i)}" y="${H-8}" text-anchor="${i===n-1&&x(i)>W-30?'end':'middle'}" font-size="12" fill="${ink2}">${esc(cfg.labels[i])}</text>`}
+   for(const i of show)h+=`<text x="${XH&&i===show[0]?14:XH&&i===n-1?W-14:x(i)}" y="${H-8}" text-anchor="${XH&&i===show[0]?'start':i===n-1&&x(i)>W-30?'end':'middle'}" font-size="12" fill="${ink2}">${esc(cfg.labels[i])}</text>`}
   cfg.series.forEach((sr,si)=>{const c=css(sr.color);let d='',pen=false,first=-1,last=-1;
    sr.values.forEach((v,i)=>{if(!ok(v)){pen=false;return}d+=(pen?'L':'M')+x(i).toFixed(1)+' '+yy(v).toFixed(1);pen=true;if(first<0)first=i;last=i});
    if(sr.area&&first>=0)h+=`<defs><linearGradient id="g${id}${si}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".22"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs><path d="${d}L${x(last)} ${yy(lo)}L${x(first)} ${yy(lo)}Z" fill="url(#g${id}${si})" ${A?'class="ln-fade"':''}/>`;
    if(si===0&&first>=0&&fig.closest('.xh'))h+=`<path d="${d} L${x(last)} ${H-B} L${x(first)} ${H-B} Z" fill="${css('--area')}" stroke="none"/>`;
    h+=`<path d="${d}" fill="none" stroke="${c}" stroke-width="${sr.w||2.5}" stroke-linejoin="round" stroke-linecap="round" ${sr.dash?'stroke-dasharray="5 4"'+(A?' class="ln-fade"':''):(A?'pathLength="1" class="ln-draw"':'')}/>`;
-   if(last>=0&&!sr.dash)h+=`<circle cx="${x(last)}" cy="${yy(sr.values[last])}" r="5" fill="${c}" stroke="${css('--bg')}" stroke-width="2" ${A?'class="ln-dot"':''}/>`});
+   if(last>=0&&!sr.dash)h+=`<circle cx="${x(last)}" cy="${yy(sr.values[last])}" r="5" fill="${XH&&si===0?css('--c2'):c}" stroke="${css('--bg')}" stroke-width="2" ${A?'class="ln-dot"':''}/>`});
   h+=`<g id="hv${id}"></g><rect x="${L}" y="0" width="${W-L-Rr}" height="${H}" fill="transparent" id="hit${id}"/>`;
   s.innerHTML=h;anim=false;
   const hit=s.querySelector('#hit'+id),hv=s.querySelector('#hv'+id);

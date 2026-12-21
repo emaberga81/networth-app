@@ -45,3 +45,26 @@ h1.pt{font-size:clamp(26px,4vw,40px);letter-spacing:-.6px}
 /* two hero halves read as one panel */
 .xh.xa{border-bottom-left-radius:0;border-bottom-right-radius:0;padding-bottom:6px}
 .xh.xb{margin-top:0;border-top-left-radius:0;border-top-right-radius:0;padding-top:8px}
+/* overview / investments hero like the mockup */
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.xrow{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.xlbl{font-size:15px;font-weight:500;color:var(--ink2)}
+.xh .seg{border:0;background:var(--panel);padding:3px}
+.xh .seg button{min-height:32px;padding:0 12px;font-size:13px}
+.xh .seg.xr{display:flex;justify-content:space-between;width:100%;background:none;padding:6px 0 0;flex-wrap:nowrap}
+.xh .seg.xr button{padding:0 10px}
+.xh .big{margin-top:10px;font-size:clamp(40px,11vw,60px)}
+.xh .fig{min-height:210px;margin:14px calc(-1 * clamp(14px,2.4vw,24px)) 0}
+.xh.xb{padding-top:0}
+.xh .legend{margin-top:6px}
+.xtiles{background:none;border:0;padding:0;margin-top:10px}
+.xtiles #rangeKpis{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important;margin-top:0!important}
+.xtiles #rangeKpis .kpi{background:var(--bg);border-radius:20px;padding:14px 14px}
+.xtiles #rangeKpis .kpi .v{font-size:clamp(17px,4.6vw,24px)}
+.xtiles .stats{background:var(--bg);border-radius:20px;padding:4px 16px;margin-top:10px}
+.xtiles #rangeKpis .kpi{padding:12px 12px;min-width:0}
+.xtiles #rangeKpis .kpi .v{font-size:clamp(15px,4.1vw,22px);white-space:nowrap}
+.hs>.kpis:first-child{margin-top:0!important}
+.xh .seg.xs button{padding:0 10px}
+#pKpis>.kpi:nth-child(-n+2){margin-top:0!important}
+section.band:has(>h1.vh){padding-top:4px}section.band:has(>h1.vh)>.xh.xa{margin-top:8px}

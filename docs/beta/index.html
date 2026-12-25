@@ -294,6 +294,7 @@ h1.pt{font-size:clamp(26px,4vw,40px);letter-spacing:-.6px}
 #rangeSeg,#pRangeSeg{display:flex;width:100%;box-sizing:border-box;justify-content:space-between;flex-wrap:nowrap;gap:0}
 #rangeSeg button,#pRangeSeg button{flex:1 1 0;min-width:0;padding:0 4px}
 #rangeSeg,#pRangeSeg{border:0;padding:0}
+.segbelow{margin-top:12px}
 
 </style>
 </head>
@@ -329,8 +330,8 @@ h1.pt{font-size:clamp(26px,4vw,40px);letter-spacing:-.6px}
 </div>
 <div class="wrap hcard xh xb">
  <div class="hc">
-  <div class="seg" role="group" aria-label="Time range" id="rangeSeg"></div>
   <div class="fig" id="nwFig"><svg role="img" aria-label="Net worth by month"></svg><div class="tip"></div></div>
+  <div class="seg segbelow" role="group" aria-label="Time range" id="rangeSeg"></div>
 
   <p class="small muted" id="rangeNote" style="margin:10px 0 0"></p>
  </div>
@@ -358,9 +359,9 @@ h1.pt{font-size:clamp(26px,4vw,40px);letter-spacing:-.6px}
 </div>
 <div class="wrap hcard xh xb">
  <div class="hc">
-  <div class="seg" role="group" aria-label="Portfolio time range" id="pRangeSeg"></div>
   <div class="legend" id="pLegend"></div>
   <div class="fig" id="pFig"><svg role="img" aria-label="Portfolio value and money paid in"></svg><div class="tip"></div></div>
+  <div class="seg segbelow" role="group" aria-label="Portfolio time range" id="pRangeSeg"></div>
  </div>
 </div>
 <div class="wrap hcard">

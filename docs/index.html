@@ -853,7 +853,7 @@ const xregion=c=>c==='USA'?'USA':XEU.has(c)?'Europe':XEM.has(c)?'Emerging':/^oth
 let CALC={d:{},open:null};
 // the stock part of a fund: "Nordea Index 90" is 90 % stocks, everything else 100 %
 const xstock=h=>{const mm=h.name.match(/index (\d{2,3})\b/i);return mm&&+mm[1]<=100&&!/^index 100$/i.test(mm[0])?+mm[1]/100:1};
-function calcFunds(){return m.hold.filter(h=>h.grp!=='Pension'&&ok(h.value)&&xmatch(h,m.xc||[])).map(h=>({h,c:xmatch(h,m.xc),i:xmatch(h,m.xi||[]),etf:h.cur==='E'}))}
+function calcFunds(){return m.hold.filter(h=>h.grp!=='Pension'&&ok(h.value)&&xmatch(h,m.xc||[])).map(h=>({h,c:xmatch(h,m.xc),i:xmatch(h,m.xi||[]),etf:h.cur==='E'||h.ticker==='DNBTEK'}))} // ETFs plus DNB Teknologi get a slider
 function calcExpo(funds,delta){const acc={c:{},r:{},i:{}};let tc=0,ti=0;
  for(const f of funds){const v=Math.max(0,(f.h.value+(delta[f.h.ticker]||0)))*xstock(f.h);if(!(v>0))continue;
   tc+=v;for(const [k,x] of Object.entries(f.c.w)){acc.c[k]=(acc.c[k]||0)+v*x/100;const r=xregion(k);acc.r[r]=(acc.r[r]||0)+v*x/100}

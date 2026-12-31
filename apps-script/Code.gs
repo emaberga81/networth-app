@@ -554,7 +554,7 @@ function log_(ss, action, s, changes, ids) {
 }
 
 /* ------------------------------------------------------------------ *
- *  Year-end: 31 December at 20:00 (before Current_Year resets on 1 Jan) *
+ *  Year-end: 31 December at 15:00 (before Current_Year resets on 1 Jan) *
  *  and the new-year step on 1 January at 00:01 (further down)         *
  * ------------------------------------------------------------------ *
  *   0. this year's rows in the history tabs (they read Current_Year) are saved as plain values
@@ -565,9 +565,9 @@ function log_(ss, action, s, changes, ids) {
  * Set up once: run setupYearEnd (Run ▶) and approve. Check the time zone in
  * Project Settings is Europe/Oslo. checkYearEnd shows the plan without changing anything.
  */
-const YE_HOUR = 20;
+const YE_HOUR = 15;
 
-/** Run once: schedules the year-end copy (31 December 20:00) and the new-year step (1 January 00:01). */
+/** Run once: schedules the year-end copy (31 December 15:00) and the new-year step (1 January 00:01). */
 function setupYearEnd() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (['yearEndRollover', 'newYearStart'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t); });
   const now = new Date(), tz = Session.getScriptTimeZone();
@@ -589,7 +589,7 @@ function checkYearEnd() {
   const blk = cur ? nyShareBlock_(ss, cur) : null;
   Logger.log([
     'Time zone (script / sheet): ' + Session.getScriptTimeZone() + ' / ' + ss.getSpreadsheetTimeZone(),
-    'Scheduled 31 Dec 20:00: ' + (trig.length ? 'yes' : 'NO – run setupYearEnd'),
+    'Scheduled 31 Dec 15:00: ' + (trig.length ? 'yes' : 'NO – run setupYearEnd'),
     'Scheduled 1 Jan 00:01: ' + (trig2.length ? 'yes' : 'NO – run setupYearEnd'),
     'Shares section in Current_Year: ' + (blk ? 'rows ' + blk.from + '–' + blk.to : 'NOT FOUND'),
     'Previous_Year: ' + (prev ? prev.getLastRow() + ' rows × ' + prev.getLastColumn() + ' columns' : 'MISSING'),
@@ -599,7 +599,7 @@ function checkYearEnd() {
   ].join('\n'));
 }
 
-/** Called by the schedule. Refuses to run outside 31 December 20:00–23:00. */
+/** Called by the schedule. Refuses to run outside 31 December 15:00–23:00. */
 function yearEndRollover() { yeRun_(false); }
 
 /** For trying it on a COPY of the spreadsheet only (File → Make a copy): runs now, whatever the date. */
@@ -619,7 +619,7 @@ function yeRun_(test) {
   const lock = LockService.getScriptLock(); lock.waitLock(30000);
   try {
     if (!test) {
-      if (md !== '12-31' || h < YE_HOUR || h >= 23) throw new Error('it ran at ' + Utilities.formatDate(now, tz, 'dd.MM.yyyy HH:mm') + ', outside 31 December 20:00–23:00, so nothing was changed. Do the year-end copy by hand if Current_Year still has all of ' + y + '.');
+      if (md !== '12-31' || h < YE_HOUR || h >= 23) throw new Error('it ran at ' + Utilities.formatDate(now, tz, 'dd.MM.yyyy HH:mm') + ', outside 31 December 15:00–23:00, so nothing was changed. Do the year-end copy by hand if Current_Year still has all of ' + y + '.');
       if (props.getProperty(doneKey)) return;   // already done this year
     }
     const prev = ss.getSheetByName('Previous_Year'), cur = ss.getSheetByName('Current_Year');
@@ -656,7 +656,7 @@ function yeRun_(test) {
     if (!test) { props.setProperty(doneKey, new Date().toISOString()); setupYearEnd(); }
     yeMail_('Year-end copy done', 'Previous_Year (' + (y - 1) + ') was saved as the tab "' + tabName + '", and Current_Year (' + y + ') was copied into Previous_Year, values only.\n'
       + (frozen.length ? 'Saved as plain values (' + y + ' rows of the history tabs): ' + frozen.join(', ') + '\n' : '') + (carry ? carry + '\n' : '') + freezeWarn + '\n'
-      + (test ? 'This was a test run on a copy.' : 'Next run is scheduled for 31.12.' + (y + 1) + ' at 20:00.'));
+      + (test ? 'This was a test run on a copy.' : 'Next run is scheduled for 31.12.' + (y + 1) + ' at 15:00.'));
   } catch (err) {
     yeMail_('Year-end copy FAILED', 'Nothing more was changed after the problem: ' + (err && err.message || err) + '\n\nOpen the sheet and check Previous_Year and the year tabs.');
     throw err;

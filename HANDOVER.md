@@ -69,7 +69,7 @@ Formula conventions: month cells use
 `IFERROR(IF(X$173<MONTH(TODAY()),X81,IF(X$173=MONTH(TODAY()),IFERROR((n),X81),"")),X81)` – only the number
 inside `IFERROR((n), …)` is replaced. History tabs use year-safe `IF(YEAR(TODAY())<YYYY,"",…)` formulas.
 
-Year change (time triggers, set up with `setupYearEnd`): **31 Dec 20:00** `yearEndRollover` (freezes this year's
+Year change (time triggers, set up with `setupYearEnd`): **31 Dec 15:00** `yearEndRollover` (freezes this year's
 history rows, copies Previous_Year to a "YYYY" tab and Current_Year to Previous_Year, emails a summary) and
 **1 Jan 00:01** `newYearStart` (P→C opening values, year labels, December share counts into every month).
 Test only on a copy (`testYearEndOnCopy`, `testNewYearOnCopy`).

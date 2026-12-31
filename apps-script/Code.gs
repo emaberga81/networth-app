@@ -571,8 +571,8 @@ const YE_HOUR = 15;
 function setupYearEnd() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (['yearEndRollover', 'newYearStart'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t); });
   const now = new Date(), tz = Session.getScriptTimeZone();
-  let when = new Date(now.getFullYear(), 11, 31, YE_HOUR, 0, 0);
-  if (when <= now) when = new Date(now.getFullYear() + 1, 11, 31, YE_HOUR, 0, 0);
+  let when = new Date(now.getFullYear(), 11, 31, YE_HOUR, 5, 0);
+  if (when <= now) when = new Date(now.getFullYear() + 1, 11, 31, YE_HOUR, 5, 0);
   let ny = new Date(now.getFullYear() + 1, 0, 1, 0, 1, 0);
   if (ny.getFullYear() <= when.getFullYear()) ny = new Date(when.getFullYear() + 1, 0, 1, 0, 1, 0);
   ScriptApp.newTrigger('yearEndRollover').timeBased().at(when).create();

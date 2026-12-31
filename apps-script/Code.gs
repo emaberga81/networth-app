@@ -573,8 +573,9 @@ function setupYearEnd() {
   const now = new Date(), tz = Session.getScriptTimeZone();
   let when = new Date(now.getFullYear(), 11, 31, YE_HOUR, 5, 0);
   if (when <= now) when = new Date(now.getFullYear() + 1, 11, 31, YE_HOUR, 5, 0);
-  let ny = new Date(now.getFullYear() + 1, 0, 1, 0, 1, 0);
-  if (ny.getFullYear() <= when.getFullYear()) ny = new Date(when.getFullYear() + 1, 0, 1, 0, 1, 0);
+  // the new-year step is always the coming 1 January 00:01 – also when this runs right after the
+  // 31 December copy (then the year-end copy moves to next year, but tonight's new-year step must stay)
+  const ny = new Date(now.getFullYear() + 1, 0, 1, 0, 1, 0);
   ScriptApp.newTrigger('yearEndRollover').timeBased().at(when).create();
   ScriptApp.newTrigger('newYearStart').timeBased().at(ny).create();
   Logger.log('Year-end copy scheduled for ' + Utilities.formatDate(when, tz, 'dd.MM.yyyy HH:mm') + ', new-year step for ' + Utilities.formatDate(ny, tz, 'dd.MM.yyyy HH:mm') + ' (' + tz + ')');
